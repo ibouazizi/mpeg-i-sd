@@ -1,6 +1,7 @@
 // Bounding volume hierarchy over a triangle list, for picking, visibility and static colliders.
 import { aabb, rayTriangle } from './math.ts';
 import type { Aabb, Ray, Vec3 } from './math.ts';
+import { free } from '../gltf/free.ts';
 
 /** Triangles of a leaf, unless they all have the same center. */
 const LEAF = 8;
@@ -32,8 +33,12 @@ export class TriangleBvh {
       this.reserve(Math.max(1, Math.ceil(n / LEAF) * 4));
       this.size = 1;
       this.build(0, 0, n, centers);
-      this.boxes = this.boxes.slice(0, this.size * 6);
-      this.links = this.links.slice(0, this.size * 3);
+      const { boxes, links } = this;
+      this.boxes = boxes.slice(0, this.size * 6);
+      this.links = links.slice(0, this.size * 3);
+      free(boxes);
+      free(links);
+      free(centers);
     }
     const b = this.boxes;
     this.box = n ? { min: [b[0]!, b[1]!, b[2]!], max: [b[3]!, b[4]!, b[5]!] } : aabb.empty();

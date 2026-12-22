@@ -119,7 +119,9 @@ export class SplatRenderer {
     const metric = metricOf(model);
     if (!s.drawn) { this.setOrder(s, sortSplats(s.attributes.positions, cam, metric)); return; }
     s.pending = true;
-    this.worker.postMessage({ id: s.id, version: s.version, camera: cam, metric, ...(s.synced ? {} : { positions: s.attributes.positions }) });
+    // The positions can be a small part of a large buffer, all of which would be sent. So they go as an array of their own.
+    const positions = s.synced ? undefined : s.attributes.positions.slice();
+    this.worker.postMessage({ id: s.id, version: s.version, camera: cam, metric, ...(positions && { positions }) }, positions ? [positions.buffer] : []);
     s.synced = true;
   }
 

@@ -18,6 +18,7 @@ export function text(e: Element, s: string): void { if (e.textContent !== s) e.t
 
 /** Choices of the user that outlive the page. Browsers can refuse to keep them. */
 export const kept = (key: string): string | null => { try { return localStorage.getItem(`websd.${key}`); } catch { return null; } };
+export function forget(key: string): void { try { localStorage.removeItem(`websd.${key}`); } catch { /* Nothing was kept. */ } }
 export function keep(key: string, value: string): void { try { localStorage.setItem(`websd.${key}`, value); } catch { /* It is only forgotten. */ } }
 
 const ICONS: Record<string, string> = {

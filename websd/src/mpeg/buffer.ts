@@ -15,6 +15,8 @@ export interface Frame {
    * make a round trip through system memory before they are uploaded.
    */
   image?: FrameImage;
+  /** Called when the buffer drops the frame. Its memory can then be used for another one. */
+  ondrop?: (data: Uint8Array) => void;
 }
 
 /**
@@ -121,6 +123,7 @@ export class CircularBuffer {
     const f = this.frames[i];
     if (f?.image && 'close' in f.image) f.image.close();
     this.frames[i] = null;
+    f?.ondrop?.(f.data);
   }
 }
 

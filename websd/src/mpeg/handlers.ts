@@ -21,11 +21,11 @@ const isobmffHandler: MediaHandler = {
     const tracks = c.tracks.length ? c.tracks.map((t) => findTrack(file, t.track)).filter((t) => t !== undefined) : file.tracks;
     if (!tracks.length) throw new Error('none of the listed tracks is in the file');
     const role = c.infos[0]?.role;
-    if (role === 'pcm') return new AudioFeeder(await decodeAudio(bytes, audioRate(c)), c.buffer, c.infos);
+    if (role === 'pcm') return new AudioFeeder(await decodeAudio(() => c.fetcher.own(c.alternative.uri), audioRate(c)), c.buffer, c.infos);
     if (role === 'texture') {
       const v = tracks.find((t) => t.handler === 'vide');
       if (!v) throw new Error('the file has no video track for this texture');
-      if (typeof VideoDecoder === 'undefined') return ElementFeeder.open(c.fetcher.url(c.alternative.uri), c.buffer);
+      if (typeof VideoDecoder === 'undefined') return ElementFeeder.open(await c.fetcher.url(c.alternative.uri), c.buffer);
       return VideoFeeder.open(file, v, c.buffer, c.infos, c.fail);
     }
     return new MetadataFeeder(file, tracks.filter((t) => t.handler === 'meta'), c.buffer, c.infos);
@@ -35,13 +35,13 @@ const isobmffHandler: MediaHandler = {
 const audioHandler: MediaHandler = {
   name: 'audio',
   supports: (a) => base(a.mimeType).startsWith('audio/') && base(a.mimeType) !== 'audio/mp4',
-  open: async (c) => new AudioFeeder(await decodeAudio(await c.fetcher.bytes(c.alternative.uri), audioRate(c)), c.buffer, c.infos),
+  open: async (c) => new AudioFeeder(await decodeAudio(() => c.fetcher.own(c.alternative.uri), audioRate(c)), c.buffer, c.infos),
 };
 
 const elementHandler: MediaHandler = {
   name: 'video element',
   supports: (a) => base(a.mimeType).startsWith('video/') && base(a.mimeType) !== 'video/mp4' && document.createElement('video').canPlayType(a.mimeType) !== '',
-  open: (c) => ElementFeeder.open(c.fetcher.url(c.alternative.uri), c.buffer),
+  open: async (c) => ElementFeeder.open(await c.fetcher.url(c.alternative.uri), c.buffer),
 };
 
 export interface RtMediaRef { scheme: 'rtp' | 'srtp' | 'rtmedia'; host: string | null; port: number | null; by: 'mid' | 'label' | 'index'; id: string; params: Record<string, string> }

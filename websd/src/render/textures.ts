@@ -77,26 +77,27 @@ export class TextureManager {
     let pixels = 0;
     try {
       if (img.bufferView !== undefined) await this.store.load();
-      const bytes = img.bufferView !== undefined ? this.store.bufferViewBytes(img.bufferView) : await this.resources.bytes(img.uri ?? '');
-      const [w, h] = imageSize(bytes) ?? [2048, 2048];
+      const found = img.bufferView !== undefined ? new Blob([this.store.bufferViewBytes(img.bufferView) as BlobPart]) : await this.resources.blob(img.uri ?? '');
+      // The size is near the start of the file, after the colour profile.
+      const size = imageSize(new Uint8Array(await found.slice(0, 65536).arrayBuffer())), [w, h] = size ?? [2048, 2048];
       await this.room(w * h);
       pixels = w * h;
-      const file = new Blob([bytes as BlobPart], img.mimeType ? { type: img.mimeType } : {});
+      const file = img.mimeType ? found.slice(0, found.size, img.mimeType) : found;
       // Memory can be short for a moment, so a picture has three chances.
       for (let wait = 1000; ; wait *= 3) {
-        try { return await this.decode(file); } catch (x) { if (wait > 3000) throw x; await new Promise((ok) => setTimeout(ok, wait)); }
+        try { return await this.decode(file, size); } catch (x) { if (wait > 3000) throw x; await new Promise((ok) => setTimeout(ok, wait)); }
       }
     } catch (x) { if (!(x instanceof Dropped)) this.onerror?.(`image ${index}: ${(x as Error).message}`); throw x; } finally { this.leave(pixels); }
   }
 
-  private async decode(file: Blob): Promise<ImageBitmap> {
+  private async decode(file: Blob, size: [number, number] | null): Promise<ImageBitmap> {
     const options: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    const most = Math.min(this.quality.textureSize, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number);
+    const smaller = (w: number, h: number): ImageBitmapOptions => { const k = most / Math.max(w, h); return k < 1 ? { ...options, resizeWidth: Math.max(1, Math.round(w * k)), resizeHeight: Math.max(1, Math.round(h * k)), resizeQuality: 'high' } : options; };
+    if (size) return createImageBitmap(file, smaller(...size));
     const whole = await createImageBitmap(file, options);
-    const k = Math.min(this.quality.textureSize, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number) / Math.max(whole.width, whole.height);
-    if (!(k < 1)) return whole;
-    try {
-      return await createImageBitmap(whole, { ...options, resizeWidth: Math.max(1, Math.round(whole.width * k)), resizeHeight: Math.max(1, Math.round(whole.height * k)), resizeQuality: 'high' });
-    } finally { whole.close(); }
+    if (Math.max(whole.width, whole.height) <= most) return whole;
+    try { return await createImageBitmap(whole, smaller(whole.width, whole.height)); } finally { whole.close(); }
   }
 
   /** Waits until there is memory for decoding a picture of this size. One picture is always allowed. */

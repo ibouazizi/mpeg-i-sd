@@ -1,6 +1,7 @@
 // GPU copies of accessors, vertex array objects, morph target and joint textures.
 import type { AccessorStore, AccessorView } from '../engine/store.ts';
 import { COMPONENTS } from '../gltf/accessor.ts';
+import { free } from '../gltf/free.ts';
 import type { GltfPrimitive } from '../gltf/types.ts';
 import { DataTexture } from './gl.ts';
 
@@ -102,6 +103,7 @@ export class GeometryCache {
       const f = v && store.viewFloats(v);
       if (f) for (let i = 0; i < count; i++) { px[i * 4] = f[i * 3]!; px[i * 4 + 1] = f[i * 3 + 1]!; px[i * 4 + 2] = f[i * 3 + 2]!; }
       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, w, h, 1, gl.RGBA, gl.FLOAT, px);
+      free(px);
     }
     m = { tex, key };
     this.morphs.set(prim, m);

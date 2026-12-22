@@ -16,7 +16,8 @@ build/all.sh assemble   # the same with the light that was baked before
 build/all.sh author     # only the MPEG-I features and the scene file
 ```
 
-The script runs in Git Bash on Windows and expects Blender 4.5 in its standard folder.
+The script runs in Git Bash on Windows and expects Blender 4.5 in its standard folder. It also writes the smaller versions for phones and
+televisions, for which it needs Python with Pillow and NumPy.
 
 The visitor is the scan of a real person. Please don't use the figure or its textures outside of this garden.
 

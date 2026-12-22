@@ -69,7 +69,9 @@ export interface Pipeline {
 
 export interface MediaFetcher {
   bytes(uri: string): Promise<Uint8Array>;
-  url(uri: string): string;
+  /** As `bytes`, but nobody else gets the same array. */
+  own(uri: string): Promise<Uint8Array>;
+  url(uri: string): Promise<string>;
 }
 
 /** Turns one buffer's share of a media source into buffer frames. */

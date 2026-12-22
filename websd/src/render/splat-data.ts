@@ -147,10 +147,15 @@ export function stitchedPositions(store: AccessorStore, s: SplatStitching, verti
   return out;
 }
 
+const BINS = 65536;
+/** Work arrays of the sorting, which happens many times per second. */
+const start = new Uint32Array(BINS + 1);
+let d = new Float32Array(0), bin = new Uint16Array(0);
+
 /** Order of splats from the farthest to the nearest, by a 16-bit counting sort over the distance to the camera. */
 export function sortSplats(pos: Float32Array, cam: ArrayLike<number>, metric: ArrayLike<number>): Uint32Array {
   const n = pos.length / 3;
-  const d = new Float32Array(n);
+  if (d.length < n) { d = new Float32Array(n); bin = new Uint16Array(n); }
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3]! - cam[0]!, y = pos[i * 3 + 1]! - cam[1]!, z = pos[i * 3 + 2]! - cam[2]!;
@@ -160,10 +165,8 @@ export function sortSplats(pos: Float32Array, cam: ArrayLike<number>, metric: Ar
     if (d[i]! < lo) lo = d[i]!;
     if (d[i]! > hi) hi = d[i]!;
   }
-  const BINS = 65536;
   const k = hi > lo ? (BINS - 1) / (hi - lo) : 0;
-  const start = new Uint32Array(BINS + 1);
-  const bin = new Uint16Array(n);
+  start.fill(0);
   for (let i = 0; i < n; i++) { bin[i] = BINS - 1 - ((d[i]! - lo) * k) | 0; start[bin[i]! + 1] = start[bin[i]! + 1]! + 1; }
   for (let i = 0; i < BINS; i++) start[i + 1] = start[i + 1]! + start[i]!;
   const out = new Uint32Array(n);

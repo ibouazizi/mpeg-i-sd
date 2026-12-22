@@ -28,7 +28,7 @@ export interface SampleEntry {
 
 export interface Track { id: number; handler: string; timescale: number; duration: number; entry: SampleEntry; samples: Sample[] }
 
-export interface Item { id: number; name: string; contentType: string; /** As in HTTP, for example gzip. Empty if the data is as it should be. */ contentEncoding: string; data: Uint8Array }
+export interface Item<T = Uint8Array> { id: number; name: string; contentType: string; /** As in HTTP, for example gzip. Empty if the data is as it should be. */ contentEncoding: string; data: T }
 
 export interface IsoFile {
   data: Uint8Array;
@@ -279,7 +279,10 @@ function parseFragment(u8: Uint8Array, moof: Box, tracks: Map<number, Track>, tr
   }
 }
 
-function parseMeta(u8: Uint8Array, meta: Box, file: IsoFile): void {
+type MetaPart<T> = Pick<IsoFile, 'primaryItem' | 'metaHandler' | 'gltfGroup'> & { items: Item<T>[] };
+
+/** `piece` cuts a range out of the file, or out of `u8` if the item is stored in the MetaBox itself. */
+function parseMeta<T>(u8: Uint8Array, meta: Box, file: MetaPart<T>, piece: (inside: boolean, start: number, end?: number) => T, join: (parts: T[]) => T): void {
   const get = (t: string): Reader | undefined => { const b = child(u8, meta, t, 4); return b && new Reader(u8, b.body); };
   const hdlr = get('hdlr');
   if (hdlr) { hdlr.p += 8; file.metaHandler = hdlr.s(4); }
@@ -317,13 +320,11 @@ function parseMeta(u8: Uint8Array, meta: Box, file: IsoFile): void {
       if (mime === true || mime === 'mime') { contentType = r.cstr(b.end); if (r.p < b.end) contentEncoding = r.cstr(b.end); } else contentType = mime;
       const w = where.get(id);
       const parts = (w?.extents ?? []).map(([o, l]) => {
-        const s = (w!.method === 1 ? (idat?.body ?? 0) : 0) + w!.base + o;
-        return u8.subarray(s, l ? s + l : undefined);
+        const inside = w!.method === 1, s = (inside ? (idat?.body ?? 0) : 0) + w!.base + o;
+        return piece(inside, s, l ? s + l : undefined);
       });
       // Items are large, so they are only copied when their bytes lie in several places.
-      const data = parts.length === 1 ? parts[0]! : new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
-      if (parts.length !== 1) parts.reduce((a, p) => (data.set(p, a), a + p.length), 0);
-      file.items.push({ id, name, contentType, contentEncoding, data });
+      file.items.push({ id, name, contentType, contentEncoding, data: parts.length === 1 ? parts[0]! : join(parts) });
     }
   }
   const grpl = child(u8, meta, 'grpl', 4);
@@ -332,6 +333,33 @@ function parseMeta(u8: Uint8Array, meta: Box, file: IsoFile): void {
     const r = new Reader(u8, b.body + 8);
     file.gltfGroup = Array.from({ length: r.u(4) }, () => r.u(4));
   }
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+  parts.reduce((a, p) => (out.set(p, a), a + p.length), 0);
+  return out;
+}
+
+/** The items of a file that is not in memory. Null if it is another kind of file, or one with tracks. */
+export async function readItems(file: Blob): Promise<MetaPart<Blob> | null> {
+  const bytes = async (start: number, end: number): Promise<Uint8Array> => new Uint8Array(await file.slice(start, end).arrayBuffer());
+  if (!isIsobmff(await bytes(0, 16))) return null;
+  const out: MetaPart<Blob> = { items: [] };
+  for (let p = 0; p + 8 <= file.size; ) {
+    const h = new Reader(await bytes(p, p + 16));
+    let size = h.u(4);
+    const type = h.s(4);
+    if (size === 1) size = h.u(8); else if (size === 0) size = file.size - p;
+    if (size < 8 || p + size > file.size) throw new Error(`ISOBMFF: box '${type}' at ${p} runs past its container`);
+    if (type === 'moov' || type === 'moof') return null;
+    if (type === 'meta') {
+      const u8 = await bytes(p, p + size);
+      parseMeta(u8, boxes(u8, 0, u8.length).next().value as Box, out, (inside, start, end) => (inside ? new Blob([u8.subarray(start, end) as BlobPart]) : file.slice(start, end)), (parts) => new Blob(parts));
+    }
+    p += size;
+  }
+  return out;
 }
 
 export function parseIsobmff(data: ArrayBuffer | Uint8Array): IsoFile {
@@ -357,7 +385,7 @@ export function parseIsobmff(data: ArrayBuffer | Uint8Array): IsoFile {
         trex.set(id, [r.u(4), r.u(4), r.u(4)]);
       }
     } else if (b.type === 'moof') parseFragment(u8, b, tracks, trex, next);
-    else if (b.type === 'meta') parseMeta(u8, b, file);
+    else if (b.type === 'meta') parseMeta(u8, b, file, (_, start, end) => u8.subarray(start, end), concat);
   }
   for (const t of tracks.values()) {
     for (const s of t.samples) {

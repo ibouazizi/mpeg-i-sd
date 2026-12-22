@@ -24,3 +24,4 @@ if [ $step != author ]; then
   run $garden/unwrapped.blend bake.py finish $garden/lit.blend
 fi
 run $garden/lit.blend author.py $garden/japanese_garden.blend $viewer/${FILE:-garden.mp4}
+case ${FILE:-garden.mp4} in *.mp4) python "$here/../../../blender/tools/smaller.py" "$viewer/${FILE:-garden.mp4}";; esac

@@ -43,6 +43,8 @@ export class Engine {
   /** Falls below 1 while the device is too slow for the resolution. */
   private scale = 1;
   private judged = 0;
+  /** How often in a row the device was too slow even for the lowest resolution. */
+  private slow = 0;
   /** Changes of the level whose pictures are not ready yet. */
   private switching = 0;
   readonly audio = new AudioEngine();
@@ -60,6 +62,8 @@ export class Engine {
   onrendered: (() => void) | null = null;
   /** The browser took the graphics memory away, usually because there is too little of it. Nothing is drawn any more until `restore`. */
   onlost: (() => void) | null = null;
+  /** The device is too slow for this level, even at half the resolution. */
+  onslow: (() => void) | null = null;
   /** The files are there, and the pictures in them are made ready. */
   onprepare: (() => void) | null = null;
   private freeCamera: number | null = null;
@@ -137,6 +141,7 @@ export class Engine {
   private apply(q: Quality): void {
     this.quality = q;
     this.scale = 1;
+    this.judged = this.slow = 0;
     Object.assign(this.settings, { pixelRatio: q.pixelRatio, bloom: q.bloom, reflections: q.reflections });
   }
 
@@ -394,9 +399,12 @@ export class Engine {
 
   /** Fewer pixels for a device that shows less than 20 frames per second, and more again when it has time left. */
   private judge(now: number): void {
-    if (!this.quality.adapt || !this.runtime || now - this.judged < 3000) return;
-    if (this.judged && this.fps < 20) this.scale = Math.max(0.5, this.scale * 0.85);
-    else if (this.fps > 50) this.scale = Math.min(1, this.scale / 0.85);
+    if (!this.runtime || now - this.judged < 3000) return;
+    if (this.judged && this.fps < 20) {
+      this.slow = this.scale === 0.5 && this.fps < 15 ? this.slow + 1 : 0;
+      this.scale = Math.max(0.5, this.scale * 0.85);
+      if (this.slow === 3) this.onslow?.();
+    } else if (this.fps > 45) { this.scale = Math.min(1, this.scale / 0.85); this.slow = 0; }
     this.judged = now;
   }
 
@@ -413,6 +421,8 @@ export class Engine {
       const dt = this.last ? (t - this.last) / 1000 : 0;
       this.last = t;
       if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
+      // The browser itself makes pages slow that nobody sees.
+      if (dt > 0.9) this.judged = t;
       try { this.onframe?.(dt); this.frame(); this.judge(t); } catch (e) { this.failed(e as Error); }
     };
     this.stop();

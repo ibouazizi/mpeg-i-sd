@@ -3,6 +3,7 @@ import type { CircularBuffer } from '../buffer.ts';
 import { LoopWindow } from '../maf.ts';
 import type { BufferInfo, Feeder, TimeInfo } from '../maf.ts';
 import { COMPONENTS, COMPONENT_BYTES } from '../../gltf/accessor.ts';
+import { free } from '../../gltf/free.ts';
 
 /** Whole tracks are kept, so decoded ones have 16 bits per sample and not 32. */
 export interface Pcm { rate: number; channels: (Float32Array | Int16Array)[] }
@@ -75,13 +76,23 @@ export class AudioFeeder implements Feeder {
   destroy(): void { this.window = null; }
 }
 
+let last: Promise<unknown> = Promise.resolve();
+
+/** Sounds are decoded one after the other, because each takes many times the size of its file while that happens. `bytes` gives an array of its own. */
+export function decodeAudio(bytes: () => Promise<Uint8Array>, rate: number): Promise<Pcm> {
+  const p = last.then(async () => decode(await bytes(), rate));
+  last = p.catch(() => undefined);
+  return p;
+}
+
 /** The offline context resamples to the rate that the source asks for (Table 14, targetSampleRate). */
-export async function decodeAudio(bytes: Uint8Array, rate: number): Promise<Pcm> {
+async function decode(bytes: Uint8Array, rate: number): Promise<Pcm> {
   const ctx = new OfflineAudioContext(1, 1, rate);
-  const b = await ctx.decodeAudioData(bytes.slice().buffer as ArrayBuffer);
+  const b = await ctx.decodeAudioData(bytes.buffer as ArrayBuffer);
   return { rate, channels: Array.from({ length: b.numberOfChannels }, (_, i) => {
     const f = b.getChannelData(i), out = new Int16Array(f.length);
     for (let k = 0; k < f.length; k++) out[k] = Math.round(Math.max(-1, Math.min(1, f[k]!)) * 32767);
+    free(f);
     return out;
   }) };
 }

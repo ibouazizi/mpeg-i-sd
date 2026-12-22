@@ -21,6 +21,16 @@ To see a scene in the browser with one click, set the folder of the built viewer
 | Add > MPEG-I SD | Trigger regions, Gaussian splats from a .ply file | |
 | File > Export | Save an MPEG-I scene | |
 
+## Smaller versions for phones and televisions
+
+```
+python tools/smaller.py garden.mp4
+```
+
+writes `garden-medium.mp4` and `garden-light.mp4` next to a scene that was exported as MP4. Pictures get at most 1024 or 512 pixels, and colours
+and texture coordinates fewer bits. Everything else stays the same. The script needs Python with Pillow and NumPy. The viewer picks a
+version by device if the list of scenes names them, see [websd](../websd/README.md#memory-and-small-devices).
+
 ## Good to know
 
 - Video textures need MP4 files with H.264 video. Sounds can have any format that Blender reads, but browsers play fewer.

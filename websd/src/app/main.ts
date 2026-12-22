@@ -1,8 +1,9 @@
 import './style.css';
 import { AudioEngine } from '../engine/audio.ts';
 import { Engine } from '../engine/engine.ts';
-import { deviceLevel, isLevel, lower } from '../engine/quality.ts';
+import { compare, isLevel, lower, versionFor } from '../engine/quality.ts';
 import type { Level } from '../engine/quality.ts';
+import { automatic, chosen, learn } from './level.ts';
 import type { SceneRuntime, Source } from '../engine/runtime.ts';
 import { AVATAR_HELP, Controls, HELP } from './controls.ts';
 import { h, icon, keep, kept, text } from './dom.ts';
@@ -11,7 +12,7 @@ import { drawLabels, LabelRenderer, LABELS } from './labels.ts';
 import { Panel } from './panel.ts';
 import type { SceneInfo } from './panel.ts';
 
-interface Entry extends SceneInfo { id: string; url: string; group?: string }
+interface Entry extends SceneInfo { id: string; url: string; versions?: Partial<Record<Level, string>>; group?: string }
 
 const canvas = h('canvas', { 'aria-label': 'Scene. Drag to orbit, use W A S D to move.', role: 'application' });
 const labels = h('div', { id: 'labels' });
@@ -25,10 +26,10 @@ document.body.append(stage);
 
 const query = new URLSearchParams(location.search);
 // The user chooses the quality, else the device does. A browser that had to stop the page gets a simpler picture.
-const failed = stopped(), wish = [query.get('quality'), kept('quality')].find(isLevel);
-const before = failed ?? wish ?? deviceLevel(navigator);
+const failed = stopped(), asked = query.get('quality');
+const before = failed ?? (isLevel(asked) ? asked : chosen()) ?? automatic();
 const level = (failed && lower(failed)) || before;
-if (level !== before) keep('quality', level);
+if (level !== before) learn(level);
 
 let engine: Engine;
 try {
@@ -48,7 +49,7 @@ const picker = h('select', { 'aria-label': 'Scene', onchange: () => { const e = 
 const files = h('input', { type: 'file', multiple: true, hidden: true, accept: '.gltf,.glb,.mp4,.bin,.png,.jpg,.jpeg,.webp,.avif,.wav,.mp3,.m4a,.json,.hdr', onchange: () => { if (files.files?.length) void openFiles([...files.files].map((f) => [f.webkitRelativePath || f.name, f])); files.value = ''; } });
 const open = h('button', { type: 'button', onclick: () => files.click() }, icon('open'), 'Open files');
 const play = iconButton('pause', 'Pause', () => { if (engine.playing) engine.pause(); else engine.play(); });
-const restart = iconButton('restart', 'Start again', () => { if (current) void load(current.source, current.info, true); });
+const restart = iconButton('restart', 'Start again', () => { if (current) void load(current.source, current.info, current.entry, current.level); });
 const time = h('span', { id: 'time' });
 const sound = h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => void toggleSound() }, icon('mute'), 'Sound');
 const person = h('button', { type: 'button', hidden: true, title: 'Switch between first and third person (V)', onclick: () => engine.switchPerson() });
@@ -62,7 +63,7 @@ document.body.append(panel.root, h('footer', { id: 'bar' }, picker, open, files,
 document.getElementById('bar')!.addEventListener('click', (e) => { if (e.detail && (e.target as Element).closest('button')) canvas.focus({ preventScroll: true }); });
 
 let entries: Entry[] = [];
-let current: { source: Source; info: SceneInfo } | null = null;
+let current: { source: Source; info: SceneInfo; entry?: Entry | undefined; level: Level } | null = null;
 let soundOn = false, audible = false, declined = false;
 let timer = 0;
 /** When the last scene started to load. */
@@ -117,7 +118,8 @@ function describe(rt: SceneRuntime, info: SceneInfo): SceneInfo {
   return { title: s(x?.title, info.title), text: s(x?.description, info.text) };
 }
 
-async function load(source: Source, own: SceneInfo, described = false): Promise<void> {
+/** `made` is the level that this version of the scene is meant for. */
+async function load(source: Source, own: SceneInfo, entry?: Entry, made: Level = 'full'): Promise<void> {
   say('Loading…');
   clearTimeout(timer);
   since = performance.now();
@@ -125,8 +127,8 @@ async function load(source: Source, own: SceneInfo, described = false): Promise<
   try {
     const rt = await engine.load('url' in source ? source : { files: new Map(source.files), main: source.main });
     if (!rt) return;
-    const info = described ? own : describe(rt, own);
-    current = { source, info };
+    const info = entry ? own : describe(rt, own);
+    current = { source, info, entry, level: made };
     engine.settings.variant = null;
     showHelp(engine.walkable);
     document.title = `${info.title} – websd`;
@@ -141,7 +143,7 @@ async function load(source: Source, own: SceneInfo, described = false): Promise<
 async function openEntry(e: Entry): Promise<void> {
   picker.selectedIndex = entries.indexOf(e);
   history.replaceState(null, '', `?scene=${encodeURIComponent(e.id)}`);
-  await load({ url: new URL(`samples/${e.url}`, document.baseURI).href }, e, true);
+  await load({ url: new URL(`samples/${versionFor(e, engine.level)}`, document.baseURI).href }, e, e, engine.level);
 }
 
 async function openFiles(list: [string, File][]): Promise<void> {
@@ -194,12 +196,27 @@ async function redraw(next: Level, early: boolean): Promise<void> {
     return;
   }
   canvas.style.visibility = '';
-  if (less) keep('quality', next);
+  if (less) learn(next);
   // A scene that is still loading says it when it is there.
   if (less && !engine.runtime) { simpler = true; return; }
   panel.redraw();
   say(less ? SIMPLER : '');
 }
+// A user who chose the quality wants to keep it.
+engine.onslow = () => {
+  const next = lower(engine.level);
+  if (!next || isLevel(asked) || chosen()) return;
+  engine.level = next;
+  learn(next, false);
+  panel.redraw();
+  say('This device is slow with this scene, so the picture is simpler now. You can change this in the panel under View.');
+};
+/** Whatever was left out of the present version of the scene has to be loaded. The other way round, nothing is. */
+panel.onlevel = (l) => {
+  engine.level = l;
+  const e = current?.entry;
+  if (e && compare(l, current!.level) > 0 && versionFor(e, l) !== versionFor(e, current!.level)) void openEntry(e);
+};
 engine.onmessage = (m) => { console.warn(m); panel.message(m); };
 engine.onprogress = loading;
 engine.onprepare = () => { notice.className = ''; notice.textContent = 'Preparing the picture…'; };

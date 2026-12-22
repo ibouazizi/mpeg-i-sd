@@ -1,13 +1,17 @@
 // What keeps the viewer small: shared arrays, compact sound and collision data, and quality levels for small devices.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deviceLevel, lower, QUALITY } from '../src/engine/quality.ts';
+import { gzipSync } from 'node:zlib';
+import { compare, deviceLevel, isComputer, lower, QUALITY, versionFor } from '../src/engine/quality.ts';
 import { unpack } from '../src/gltf/accessor.ts';
+import { openDocument, Resources } from '../src/gltf/document.ts';
 import { TriangleBvh } from '../src/math/bvh.ts';
 import { rayTriangle } from '../src/math/math.ts';
 import type { Vec3 } from '../src/math/math.ts';
 import { CircularBuffer } from '../src/mpeg/buffer.ts';
 import { AudioFeeder } from '../src/mpeg/feeders/audio.ts';
+import { readItems } from '../src/mpeg/isobmff.ts';
+import { entries, writeIsobmff } from '../src/mpeg/isobmff-writer.ts';
 import type { BufferInfo } from '../src/mpeg/maf.ts';
 import { imageSize } from '../src/render/image-size.ts';
 
@@ -77,8 +81,14 @@ test('small devices start with a simpler picture', () => {
   assert.equal(deviceLevel({ userAgent: ua.mac, maxTouchPoints: 0 }), 'full');
   assert.equal(deviceLevel({ userAgent: ua.mac, maxTouchPoints: 5 }), 'medium');
   assert.equal(deviceLevel({ userAgent: ua.windows, deviceMemory: 8 }), 'full');
-  assert.equal(deviceLevel({ userAgent: ua.windows, deviceMemory: 4 }), 'medium');
-  assert.equal(deviceLevel({ userAgent: ua.windows, deviceMemory: 2 }), 'light');
+  // Computers start with everything.
+  assert.equal(deviceLevel({ userAgent: ua.windows, deviceMemory: 2 }), 'full');
+  assert.equal(deviceLevel({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) Mobile', deviceMemory: 2 }), 'light');
+  assert.deepEqual([ua.windows, ua.mac, ua.iphone, ua.fridge].map((userAgent) => isComputer({ userAgent })), [true, true, false, false]);
+  assert.ok(compare('full', 'light') > 0 && compare('light', 'medium') < 0);
+  const scene = { url: 'a.mp4', versions: { medium: 'a-medium.mp4' } };
+  assert.deepEqual((['full', 'medium', 'light'] as const).map((l) => versionFor(scene, l)), ['a.mp4', 'a-medium.mp4', 'a-medium.mp4']);
+  assert.equal(versionFor({ url: 'b.gltf' }, 'light'), 'b.gltf');
   assert.deepEqual([lower('full'), lower('medium'), lower('light')], ['medium', 'light', null]);
   assert.ok(QUALITY.light.textureSize < QUALITY.medium.textureSize && QUALITY.medium.textureSize < QUALITY.full.textureSize);
 });
@@ -91,4 +101,32 @@ test('the size of a picture is read from its first bytes', () => {
   const text = (s: string): number[] => [...s].map((c) => c.charCodeAt(0));
   assert.deepEqual(imageSize(file(...text('RIFF'), 0, 0, 0, 0, ...text('WEBPVP8X'), 10, 0, 0, 0, 0, 0, 0, 0, 0xff, 3, 0, 0xff, 1, 0)), [1024, 512]);
   assert.equal(imageSize(file(1, 2, 3)), null);
+});
+
+test('the memory of a dropped frame can be used again', () => {
+  const b = new CircularBuffer(2), dropped: Uint8Array[] = [], frame = (timestamp: number) => ({ timestamp, data: new Uint8Array(1), ondrop: (d: Uint8Array) => dropped.push(d) });
+  const first = b.writeFrame(frame(0)), shown = b.readFrame();
+  b.writeFrame(frame(1));
+  assert.equal(shown, first);
+  // The frame that is shown stays until the next one has been read.
+  assert.equal(dropped.length, 0);
+  b.readFrame();
+  b.writeFrame(frame(2));
+  assert.deepEqual(dropped, [first.data]);
+});
+
+test('a file that is not in memory gives the same items as one that is', async () => {
+  const text = new TextEncoder(), json = text.encode(JSON.stringify({ asset: { version: '2.0' }, scenes: [{ name: 'here' }] })), bin = Uint8Array.from({ length: 5000 }, (_, i) => i % 7);
+  const file = writeIsobmff({ brands: ['isom', 'gltf'], items: [
+    { name: 'a.gltf', contentType: 'model/gltf+json', data: json }, { name: 'a b.bin', contentType: 'application/octet-stream', contentEncoding: 'gzip', data: gzipSync(bin) }] });
+  const r = new Resources('http://x/');
+  const doc = await openDocument(new Blob([file as BlobPart]), 'a.mp4', r);
+  assert.equal(doc.container, 'isobmff item');
+  assert.equal(doc.json.scenes![0]!.name, 'here');
+  assert.equal(r.files.size, 0);
+  const [one, two] = await Promise.all([r.bytes('a%20b.bin'), r.bytes('./a b.bin')]);
+  assert.deepEqual(one, bin);
+  assert.equal(one, two);
+  // A file with tracks is read as a whole.
+  assert.equal(await readItems(new Blob([writeIsobmff({ brands: ['isom'], tracks: [{ handler: 'meta', timescale: 10, entry: entries.glat(), samples: [{ data: new Uint8Array(4), duration: 1 }] }] }) as BlobPart])), null);
 });

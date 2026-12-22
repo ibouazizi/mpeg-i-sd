@@ -95,8 +95,8 @@ export class SceneRuntime {
     const resources = new Resources('url' in source ? source.url : 'file:///');
     resources.onprogress = o.progress ?? null;
     let name: string;
-    let data: Uint8Array;
-    if ('url' in source) { name = decodeURIComponent(new URL(source.url).pathname.split('/').pop() || 'scene'); data = await resources.bytes(source.url); }
+    let data: Uint8Array | Blob;
+    if ('url' in source) { name = decodeURIComponent(new URL(source.url).pathname.split('/').pop() || 'scene'); data = await resources.open(source.url); }
     else { for (const [k, v] of source.files) resources.files.set(k, v); name = source.main; data = source.files.get(name)!; }
     const doc = await openDocument(data, name, resources);
     checkRequired(doc.json.extensionsRequired);

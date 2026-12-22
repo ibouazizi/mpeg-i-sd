@@ -11,7 +11,11 @@
    "MPEG_mesh_linking",
    "MPEG_gaussian_splatting_transport"
   ],
-  "url": "garden/garden.mp4"
+  "url": "garden/garden.mp4",
+  "versions": {
+   "medium": "garden/garden-medium.mp4",
+   "light": "garden/garden-light.mp4"
+  }
  },
  {
   "id": "materials",

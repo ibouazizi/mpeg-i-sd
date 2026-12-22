@@ -16,19 +16,27 @@ export function planarLayout(format: string | undefined): PlanarLayout | null {
   return null;
 }
 
+/** Arrays of one size that are used again and again. A video would otherwise leave many megabytes behind every second. */
+class Pool {
+  private spare: Uint8Array[] = [];
+  take(size: number): Uint8Array { const a = this.spare.pop(); return a?.length === size ? a : new Uint8Array(size); }
+  readonly give = (a: Uint8Array): void => { if (this.spare.length < 4) this.spare.push(a); };
+}
+
 /** Copies a decoded picture into tightly packed planes in the layout that the scene description asks for. */
-async function copyPlanes(frame: VideoFrame, want: PlanarLayout): Promise<Uint8Array> {
+async function copyPlanes(frame: VideoFrame, want: PlanarLayout, pool: Pool): Promise<Uint8Array> {
   if (frame.format !== 'NV12' && frame.format !== 'I420') throw new Error(`the decoder delivers ${frame.format ?? 'an opaque format'}, which cannot be read as 4:2:0 planes`);
   const { width: w, height: h } = frame.visibleRect!;
   const cw = (w + 1) >> 1, ch = (h + 1) >> 1;
-  const src = new Uint8Array(w * h + 2 * cw * ch);
+  const src = pool.take(w * h + 2 * cw * ch);
   await frame.copyTo(src, { layout: frame.format === 'NV12' ? [{ offset: 0, stride: w }, { offset: w * h, stride: cw * 2 }] : [{ offset: 0, stride: w }, { offset: w * h, stride: cw }, { offset: w * h + cw * ch, stride: cw }] });
   if (frame.format === want) return src;
-  const out = new Uint8Array(src.length);
+  const out = pool.take(src.length);
   out.set(src.subarray(0, w * h));
   const n = cw * ch, p = w * h;
   if (want === 'NV12') for (let i = 0; i < n; i++) { out[p + 2 * i] = src[p + i]!; out[p + 2 * i + 1] = src[p + n + i]!; }
   else for (let i = 0; i < n; i++) { out[p + i] = src[p + 2 * i]!; out[p + n + i] = src[p + 2 * i + 1]!; }
+  pool.give(src);
   return out;
 }
 
@@ -51,6 +59,7 @@ export class VideoFeeder implements Feeder {
   private flushed = false;
   private decoded: { timestamp: number; data: Uint8Array; width: number; height: number; image?: VideoFrame }[] = [];
   private chain: Promise<void> = Promise.resolve();
+  private readonly pool = new Pool();
   /** Increases on every restart, so that late output of a previous run is dropped. */
   private run = 0;
 
@@ -116,7 +125,7 @@ export class VideoFeeder implements Feeder {
         const { width, height } = frame.visibleRect!;
         if (!this.planar) { this.inFlight--; this.decoded.push({ timestamp: t, data: EMPTY, width, height, image: frame }); this.pump(); return; }
         this.chain = this.chain.then(async () => {
-          const data = await copyPlanes(frame, this.planar!);
+          const data = await copyPlanes(frame, this.planar!, this.pool);
           frame.close();
           if (run !== this.run) return;
           this.inFlight--;
@@ -134,7 +143,7 @@ export class VideoFeeder implements Feeder {
     if (!w || !this.decoder || this.decoder.state !== 'configured') return;
     while (this.decoded.length && this.buffer.writable) {
       const d = this.decoded.shift()!;
-      this.buffer.writeFrame({ timestamp: d.timestamp, data: d.data, extraFrameInfo: { width: d.width, height: d.height }, ...(d.image ? { image: d.image } : {}) });
+      this.buffer.writeFrame({ timestamp: d.timestamp, data: d.data, extraFrameInfo: { width: d.width, height: d.height }, ...(d.image ? { image: d.image } : { ondrop: this.pool.give }) });
       this.primed = true;
     }
     const s = this.track.samples;

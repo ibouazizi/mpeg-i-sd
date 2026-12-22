@@ -59,13 +59,14 @@ ${grid(['Do this', 'To'], [
 <li><strong>Live:</strong> what is going on right now. Behaviors with triggers that light up, a button to start each by hand, anchors that you can move or lose, gestures of avatars, media with the frames in their buffers, and the level of each sound source.</li>
 </ul>
 <h2 id="quality">Quality and memory</h2>
-<p>A large scene can need more memory than a phone, a television or a refrigerator gives to a web page. The browser then stops the page, without a message. So the viewer picks one of three levels for your device. You can change it under ${'<b class="path">View</b><span class="sep"> › </span><b class="path">Picture</b><span class="sep"> › </span><b class="path">Quality</b>'}, and the viewer remembers your choice.</p>
-${grid(['Level', 'Chosen for', 'Textures up to', 'Picture'], [
-    ['Full', 'Computers', 'Original size', 'Twice the screen’s basic resolution, sharp shadows, smooth edges'],
-    ['Medium', 'Phones and tablets', '1024 pixels', '1.5 times the basic resolution, softer shadows, smooth edges'],
-    ['Light', 'Televisions, refrigerators, and devices with 2 GB of memory or less', '512 pixels', 'Basic resolution, soft shadows, no reflections in water and no glow'],
+<p>A large scene can need more memory than a phone, a television or a refrigerator gives to a web page. The browser then stops the page, without a message. So the viewer loads the best version that your device can be expected to manage. A computer always starts with everything. You can choose a level yourself under ${'<b class="path">View</b><span class="sep"> › </span><b class="path">Picture</b><span class="sep"> › </span><b class="path">Quality</b>'}, and the viewer remembers your choice. <b class="path">Automatic</b> leaves it to the viewer again.</p>
+${grid(['Level', 'Chosen for', 'Textures up to', 'Garden file', 'Picture'], [
+    ['Full', 'Computers', 'Original size', '43 MB', 'Twice the screen’s basic resolution, sharp shadows, smooth edges'],
+    ['Medium', 'Phones and tablets', '1024 pixels', '33 MB', '1.5 times the basic resolution, softer shadows, smooth edges'],
+    ['Light', 'Televisions, refrigerators, and phones with 2 GB of memory or less', '512 pixels', '28 MB', 'Basic resolution, soft shadows, no reflections in water and no glow'],
   ])}
-<p>If the graphics memory still runs out, the viewer goes down one level and makes only the picture again. The scene carries on where it was. Large scenes are also kept on your device, so a later start doesn’t have to download them again.</p>
+<p>If the graphics memory still runs out, the viewer goes down one level and makes only the picture again. The scene carries on where it was. If the device is too slow, the viewer first lowers the resolution, then the level. It remembers this limit for a month, and on a computer for at most a day.</p>
+<p>Large scenes are kept on your device, so a later start doesn’t have to download them again. The viewer reads them from there piece by piece, which needs much less memory than holding the whole file.</p>
 <h2 id="support">What it supports</h2>
 ${grid(['Extension', 'Support', 'Notes'], EXTENSIONS.map((e) => [`<a href="/extensions/${e.slug}/">${e.title}</a>`, `<span class="level ${e.viewer[0]}">${LEVEL[e.viewer[0]]}</span>`, e.viewer[1]]))}
 <p>From glTF it supports the core format, and the material extensions for anisotropy, clearcoat, diffuse transmission, dispersion, index of refraction, iridescence, sheen, specular, transmission, volume, emissive strength, unlit and variants. It can't read Draco, meshopt and Basis Universal compression.</p>

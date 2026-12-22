@@ -1,7 +1,9 @@
 // The side panel: what the scene holds, how it is shown, and the live state of its MPEG extensions.
 import type { DebugLayers } from '../engine/debug.ts';
 import type { Engine, ViewMode } from '../engine/engine.ts';
+import { isLevel } from '../engine/quality.ts';
 import type { Level } from '../engine/quality.ts';
+import { automatic, choose, chosen } from './level.ts';
 import { AudioEngine } from '../engine/audio.ts';
 import type { Listening } from '../engine/audio.ts';
 import { SimulatedRuntime, TRACKABLE_NAMES } from '../engine/anchors.ts';
@@ -34,6 +36,8 @@ export class Panel {
   private readonly tabs = new Map<string, { button: HTMLButtonElement; body: HTMLElement; refresh: Refresh[] }>();
   private current = 'Scene';
   private revision = -1;
+  /** The user chose another quality. */
+  onlevel: ((l: Level) => void) | null = null;
   private info: SceneInfo = { title: '', text: '' };
   private readonly messages: string[] = [];
 
@@ -110,7 +114,9 @@ export class Panel {
     const variants = (rt.json.extensions?.KHR_materials_variants as { variants?: { name: string }[] } | undefined)?.variants ?? [];
     const variant = h('select', { onchange: () => { s.variant = variant.selectedIndex ? variant.selectedIndex - 1 : null; } }, h('option', {}, 'Default'), variants.map((v, i) => h('option', { selected: s.variant === i }, v.name)));
     const layers: [keyof DebugLayers, string][] = [['triggers', 'Trigger areas'], ['colliders', 'Colliders'], ['anchors', 'Trackables'], ['lights', 'Lights'], ['audio', 'Audio sources']];
-    const quality = h('select', { title: 'Lower levels need less memory and are faster', onchange: () => { engine.level = quality.value as Level; keep('quality', quality.value); this.fill('View'); } }, ([['full', 'Full'], ['medium', 'Medium'], ['light', 'Light']] as const).map(([v, n]) => h('option', { value: v, selected: engine.level === v }, n)));
+    const names = { full: 'Full', medium: 'Medium', light: 'Light' }, mine = chosen();
+    const quality = h('select', { title: 'Lower levels need less memory and are faster', onchange: () => { choose(isLevel(quality.value) ? quality.value : null); this.onlevel?.(chosen() ?? automatic()); this.fill('View'); } },
+      h('option', { value: '', selected: !mine }, mine ? 'Automatic' : `Automatic (${names[engine.level].toLowerCase()})`), (Object.keys(names) as Level[]).map((l) => h('option', { value: l, selected: mine === l }, names[l])));
     const stats = h('p', { className: 'quiet' });
     refresh.push(() => text(stats, `${Math.round(engine.fps)} frames/s · ${engine.stats.draws} draws · ${engine.stats.triangles.toLocaleString('en')} triangles${engine.stats.splats ? ` · ${engine.stats.splats.toLocaleString('en')} splats` : ''} · light from ${engine.stats.environment}`));
     return [
