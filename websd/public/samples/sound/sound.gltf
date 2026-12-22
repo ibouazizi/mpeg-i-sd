@@ -1,0 +1,832 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "websd samples"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "extensions": {
+    "MPEG_audio_spatial": {
+     "sources": [
+      {
+       "id": 4,
+       "type": "HOA",
+       "targetSampleRate": 24000,
+       "pregain": -6,
+       "accessors": [
+        15,
+        16,
+        17,
+        18
+       ]
+      }
+     ],
+     "reverbs": [
+      {
+       "id": 0,
+       "predelay": 0.02,
+       "properties": [
+        {
+         "frequency": 250,
+         "RT60": 3.2,
+         "DSR": -4
+        },
+        {
+         "frequency": 1500,
+         "RT60": 2.4,
+         "DSR": -6
+        },
+        {
+         "frequency": 6000,
+         "RT60": 1.1,
+         "DSR": -10
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "name": "koto",
+   "mesh": 0,
+   "translation": [
+    -3,
+    0.6,
+    0
+   ],
+   "extensions": {
+    "MPEG_audio_spatial": {
+     "sources": [
+      {
+       "id": 1,
+       "type": "Object",
+       "targetSampleRate": 24000,
+       "accessors": [
+        4
+       ],
+       "attenuation": "inverseDistance",
+       "referenceDistance": 1,
+       "attenuationParameters": [
+        50,
+        1.2
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "bell",
+   "mesh": 1,
+   "translation": [
+    3,
+    1.2,
+    -1.5
+   ],
+   "extensions": {
+    "MPEG_audio_spatial": {
+     "sources": [
+      {
+       "id": 2,
+       "type": "Object",
+       "targetSampleRate": 24000,
+       "accessors": [
+        9
+       ],
+       "attenuation": "exponentialDistance",
+       "referenceDistance": 1.5,
+       "attenuationParameters": [
+        60,
+        1
+       ],
+       "pregain": -3,
+       "reverbFeed": [
+        0
+       ],
+       "reverbFeedGain": [
+        -3
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "water",
+   "mesh": 2,
+   "translation": [
+    0,
+    0.15,
+    -4
+   ],
+   "extensions": {
+    "MPEG_audio_spatial": {
+     "sources": [
+      {
+       "id": 3,
+       "type": "Object",
+       "targetSampleRate": 24000,
+       "accessors": [
+        14
+       ],
+       "attenuation": "linearDistance",
+       "referenceDistance": 1,
+       "attenuationParameters": [
+        8,
+        1
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "floor",
+   "mesh": 3,
+   "rotation": [
+    -0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ]
+  },
+  {
+   "name": "sun",
+   "rotation": [
+    -0.42,
+    0.33,
+    0.17,
+    0.83
+   ],
+   "extensions": {
+    "KHR_lights_punctual": {
+     "light": 0
+    }
+   }
+  },
+  {
+   "name": "Camera",
+   "camera": 0,
+   "translation": [
+    0,
+    1.7,
+    5
+   ],
+   "rotation": [
+    -0.07437622984429393,
+    0,
+    0,
+    0.9972302524663744
+   ],
+   "extensions": {
+    "MPEG_audio_spatial": {
+     "listener": {
+      "id": 0
+     }
+    }
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "koto",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 1,
+      "NORMAL": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 0,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "bell",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 6,
+      "NORMAL": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 5,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "water",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 11,
+      "NORMAL": 12,
+      "TEXCOORD_0": 13
+     },
+     "indices": 10,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "floor",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 20,
+      "NORMAL": 21,
+      "TEXCOORD_0": 22
+     },
+     "indices": 19,
+     "material": 3
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "koto",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.75,
+     0.3,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.1,
+    "roughnessFactor": 0.35
+   }
+  },
+  {
+   "name": "bell",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.2,
+     0.45,
+     0.3,
+     1
+    ],
+    "metallicFactor": 0.1,
+    "roughnessFactor": 0.35
+   }
+  },
+  {
+   "name": "water",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.1,
+     0.35,
+     0.7,
+     1
+    ],
+    "metallicFactor": 0.1,
+    "roughnessFactor": 0.35
+   }
+  },
+  {
+   "name": "floor",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.36,
+     0.33,
+     0.3,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 36,
+   "min": [
+    0
+   ],
+   "max": [
+    23
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 24,
+   "min": [
+    -0.699999988079071,
+    -0.10000000149011612,
+    -0.20000000298023224
+   ],
+   "max": [
+    0.699999988079071,
+    0.10000000149011612,
+    0.20000000298023224
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 24,
+   "min": [
+    -1,
+    -1,
+    -1
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 24
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 576,
+   "min": [
+    0
+   ],
+   "max": [
+    197
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 198,
+   "min": [
+    -0.41999998688697815,
+    -0.4000000059604645,
+    -0.41999998688697815
+   ],
+   "max": [
+    0.41999998688697815,
+    0.4000000059604645,
+    0.41999998688697815
+   ]
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 198,
+   "min": [
+    -0.985030472278595,
+    -1,
+    -0.985030472278595
+   ],
+   "max": [
+    0.985030472278595,
+    1,
+    0.985030472278595
+   ]
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 198
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 480,
+   "min": [
+    0
+   ],
+   "max": [
+    165
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 166,
+   "min": [
+    -0.8999999761581421,
+    -0.15000000596046448,
+    -0.8999999761581421
+   ],
+   "max": [
+    0.8999999761581421,
+    0.15000000596046448,
+    0.8999999761581421
+   ]
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 166,
+   "min": [
+    -1,
+    -1,
+    -1
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 166
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 1024,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 6,
+   "min": [
+    0
+   ],
+   "max": [
+    3
+   ]
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    -8,
+    -7,
+    0
+   ],
+   "max": [
+    8,
+    7,
+    0
+   ]
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    0,
+    0,
+    1
+   ],
+   "max": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "bufferView": 22,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 4
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 72
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 72,
+   "byteLength": 288
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 360,
+   "byteLength": 288
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 648,
+   "byteLength": 192
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 840,
+   "byteLength": 1152
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1992,
+   "byteLength": 2376
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4368,
+   "byteLength": 2376
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6744,
+   "byteLength": 1584
+  },
+  {
+   "buffer": 2,
+   "byteOffset": 0,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8328,
+   "byteLength": 960
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9288,
+   "byteLength": 1992
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11280,
+   "byteLength": 1992
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13272,
+   "byteLength": 1328
+  },
+  {
+   "buffer": 3,
+   "byteOffset": 0,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 4,
+   "byteOffset": 0,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 4,
+   "byteOffset": 4096,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 4,
+   "byteOffset": 8192,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 4,
+   "byteOffset": 12288,
+   "byteLength": 4096
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14600,
+   "byteLength": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14612,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14660,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14708,
+   "byteLength": 32
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "sound.bin",
+   "byteLength": 14740
+  },
+  {
+   "byteLength": 4096,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 5,
+     "media": 0
+    }
+   }
+  },
+  {
+   "byteLength": 4096,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 5,
+     "media": 1
+    }
+   }
+  },
+  {
+   "byteLength": 4096,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 5,
+     "media": 2
+    }
+   }
+  },
+  {
+   "byteLength": 16384,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 5,
+     "media": 3
+    }
+   }
+  }
+ ],
+ "extensionsUsed": [
+  "MPEG_audio_spatial",
+  "MPEG_media",
+  "MPEG_buffer_circular",
+  "MPEG_accessor_timed",
+  "KHR_lights_punctual"
+ ],
+ "extensions": {
+  "MPEG_media": {
+   "media": [
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "koto",
+     "alternatives": [
+      {
+       "uri": "koto.wav",
+       "mimeType": "audio/wav"
+      }
+     ]
+    },
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "bell",
+     "alternatives": [
+      {
+       "uri": "bell.wav",
+       "mimeType": "audio/wav"
+      }
+     ]
+    },
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "water",
+     "alternatives": [
+      {
+       "uri": "water.wav",
+       "mimeType": "audio/wav"
+      }
+     ]
+    },
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "wind",
+     "alternatives": [
+      {
+       "uri": "wind.wav",
+       "mimeType": "audio/wav"
+      }
+     ]
+    }
+   ]
+  },
+  "KHR_lights_punctual": {
+   "lights": [
+    {
+     "type": "directional",
+     "color": [
+      1,
+      0.95,
+      0.9
+     ],
+     "intensity": 2.2
+    }
+   ]
+  }
+ },
+ "cameras": [
+  {
+   "type": "perspective",
+   "perspective": {
+    "yfov": 0.85,
+    "znear": 0.05,
+    "zfar": 200
+   }
+  }
+ ]
+}

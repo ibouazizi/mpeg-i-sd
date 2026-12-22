@@ -1,0 +1,801 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "websd samples"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1,
+    4,
+    5,
+    6
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "tree",
+   "mesh": 0,
+   "extensions": {
+    "MPEG_node_mapping": {
+     "mappings": [
+      {
+       "component": "urn:websd:labels",
+       "source": 1,
+       "referenceId": 1,
+       "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        2.9,
+        0,
+        1
+       ],
+       "updateRecommendation": {
+        "synchronizationOccurrences": [
+         2
+        ],
+        "numberOfFrames": 2
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "pond",
+   "translation": [
+    2.6,
+    0,
+    0.6
+   ],
+   "rotation": [
+    -0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ],
+   "children": [
+    2,
+    3
+   ],
+   "extensions": {
+    "MPEG_node_mapping": {
+     "mappings": [
+      {
+       "component": "urn:websd:labels",
+       "source": 1,
+       "referenceId": 2,
+       "transform": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.5,
+        0,
+        1
+       ],
+       "updateRecommendation": {
+        "synchronizationOccurrences": [
+         2
+        ],
+        "numberOfFrames": 2
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "water",
+   "mesh": 1
+  },
+  {
+   "name": "petals",
+   "mesh": 2
+  },
+  {
+   "name": "grass",
+   "mesh": 3,
+   "translation": [
+    0.8,
+    -0.18,
+    0
+   ]
+  },
+  {
+   "name": "sun",
+   "rotation": [
+    -0.42,
+    0.33,
+    0.17,
+    0.83
+   ],
+   "extensions": {
+    "KHR_lights_punctual": {
+     "light": 0
+    }
+   }
+  },
+  {
+   "name": "Camera",
+   "camera": 0,
+   "translation": [
+    1.6,
+    2,
+    6.2
+   ],
+   "rotation": [
+    -0.06346596233216238,
+    0.06398780543459415,
+    0.004077675643298446,
+    0.9959221881965805
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "primitives": [
+    {
+     "mode": 0,
+     "attributes": {
+      "POSITION": 0,
+      "KHR_gaussian_splatting:ROTATION": 1,
+      "KHR_gaussian_splatting:SCALE": 2,
+      "KHR_gaussian_splatting:OPACITY": 3,
+      "KHR_gaussian_splatting:SH_DEGREE_0_COEF_0": 4
+     },
+     "extensions": {
+      "KHR_gaussian_splatting": {
+       "kernel": "ellipse",
+       "colorSpace": "srgb_rec709_display",
+       "sortingMethod": "cameraDistance",
+       "projection": "perspective",
+       "extensions": {
+        "MPEG_gaussian_splatting_transport": {
+         "shEncoding": {
+          "layout": "mpegProgressive",
+          "maxDegree": 1,
+          "dcFromColor0": false,
+          "mpegProgressive": {
+           "first": 5
+          },
+          "progressive": {
+           "stages": [
+            {
+             "accessors": [
+              0,
+              1,
+              2,
+              3,
+              4
+             ]
+            },
+            {
+             "accessors": [
+              5
+             ]
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "water",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 6,
+      "NORMAL": 7,
+      "TEXCOORD_0": 11
+     },
+     "indices": 8,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "mode": 0,
+     "attributes": {
+      "POSITION": 12,
+      "KHR_gaussian_splatting:ROTATION": 13,
+      "KHR_gaussian_splatting:SCALE": 14,
+      "KHR_gaussian_splatting:OPACITY": 15,
+      "COLOR_0": 16
+     },
+     "extensions": {
+      "KHR_gaussian_splatting": {
+       "kernel": "ellipse",
+       "colorSpace": "srgb_rec709_display",
+       "sortingMethod": "cameraDistance",
+       "projection": "perspective",
+       "extensions": {
+        "MPEG_gaussian_splatting_transport": {
+         "shEncoding": {
+          "layout": "khrPacked",
+          "maxDegree": 0,
+          "dcFromColor0": true
+         },
+         "stitching": {
+          "mesh": 1,
+          "primitive": 0,
+          "faces": 17,
+          "weights": 18,
+          "distances": 19
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "grass",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 21,
+      "NORMAL": 22,
+      "TEXCOORD_0": 23
+     },
+     "indices": 20,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "water",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.05,
+     0.2,
+     0.25,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.06
+   }
+  },
+  {
+   "name": "grass",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.18,
+     0.3,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 26000,
+   "min": [
+    -1.4068102836608887,
+    0.04116426408290863,
+    -1.6586167812347412
+   ],
+   "max": [
+    1.898253321647644,
+    2.735607624053955,
+    1.5677210092544556
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "type": "VEC4",
+   "count": 26000
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 26000,
+   "min": [
+    -5.756246566772461,
+    -5.11599588394165,
+    -5.756246566772461
+   ],
+   "max": [
+    -3.090043067932129,
+    -2.995732307434082,
+    -3.090043067932129
+   ]
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 26000,
+   "min": [
+    0.8500000238418579
+   ],
+   "max": [
+    0.949999988079071
+   ]
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 26000,
+   "min": [
+    -1.3292410373687744,
+    -1.471069097518921,
+    -1.5242546796798706
+   ],
+   "max": [
+    1.7015557289123535,
+    1.4888455867767334,
+    1.5951977968215942
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 234000,
+   "min": [
+    -0.2542910873889923
+   ],
+   "max": [
+    0.11866917461156845
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 625,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 625,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 3456,
+   "min": [
+    0
+   ],
+   "max": [
+    624
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 625,
+   "min": [
+    -1.7000000476837158,
+    -1.7000000476837158,
+    -0.10622559487819672
+   ],
+   "max": [
+    1.7000000476837158,
+    1.7000000476837158,
+    0.10622559487819672
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 625,
+   "min": [
+    -0.2547092139720917,
+    -0.26783114671707153,
+    0.9319786429405212
+   ],
+   "max": [
+    0.2549704313278198,
+    0.2612624764442444,
+    0.9998692870140076
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 625
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 700,
+   "min": [
+    -1.698688268661499,
+    -1.6997807025909424,
+    -0.1029350757598877
+   ],
+   "max": [
+    1.6968964338302612,
+    1.6963047981262207,
+    0.10319718718528748
+   ]
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "type": "VEC4",
+   "count": 700
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 700,
+   "min": [
+    -3.5065579414367676,
+    -4.017383575439453,
+    -5.521461009979248
+   ],
+   "max": [
+    -3.5065579414367676,
+    -4.017383575439453,
+    -5.521461009979248
+   ]
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 700,
+   "min": [
+    0.949999988079071
+   ],
+   "max": [
+    0.949999988079071
+   ]
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "type": "VEC4",
+   "count": 700
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5125,
+   "type": "SCALAR",
+   "count": 700,
+   "min": [
+    0
+   ],
+   "max": [
+    1150
+   ]
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 700,
+   "min": [
+    0.0004919562488794327,
+    0.00028587738052010536,
+    0.0008160825818777084
+   ],
+   "max": [
+    0.9874083399772644,
+    0.9759626984596252,
+    0.9786127805709839
+   ]
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5126,
+   "type": "SCALAR",
+   "count": 700,
+   "min": [
+    0.006000000052154064
+   ],
+   "max": [
+    0.006000000052154064
+   ]
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 1152,
+   "min": [
+    0
+   ],
+   "max": [
+    389
+   ]
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 390,
+   "min": [
+    -4.599999904632568,
+    -0.05000000074505806,
+    -4.599999904632568
+   ],
+   "max": [
+    4.599999904632568,
+    0.05000000074505806,
+    4.599999904632568
+   ]
+  },
+  {
+   "bufferView": 22,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 390,
+   "min": [
+    -1,
+    -1,
+    -1
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "bufferView": 23,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 390
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 312000
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 312000,
+   "byteLength": 416000
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 728000,
+   "byteLength": 312000
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1040000,
+   "byteLength": 104000
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1144000,
+   "byteLength": 312000
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1456000,
+   "byteLength": 936000
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 7500
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 7500,
+   "byteLength": 7500
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2392000,
+   "byteLength": 6912
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2398912,
+   "byteLength": 7500
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2406412,
+   "byteLength": 7500
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2413912,
+   "byteLength": 5000
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2418912,
+   "byteLength": 8400
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2427312,
+   "byteLength": 11200
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2438512,
+   "byteLength": 8400
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2446912,
+   "byteLength": 2800
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2449712,
+   "byteLength": 11200
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2460912,
+   "byteLength": 2800
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2463712,
+   "byteLength": 8400
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2472112,
+   "byteLength": 2800
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2474912,
+   "byteLength": 2304
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2477216,
+   "byteLength": 4680
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2481896,
+   "byteLength": 4680
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2486576,
+   "byteLength": 3120
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "splats.bin",
+   "byteLength": 2489696
+  },
+  {
+   "byteLength": 15000,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 5,
+     "media": 0
+    }
+   }
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_gaussian_splatting",
+  "MPEG_gaussian_splatting_transport",
+  "MPEG_media",
+  "MPEG_buffer_circular",
+  "MPEG_accessor_timed",
+  "MPEG_node_mapping",
+  "KHR_lights_punctual"
+ ],
+ "extensions": {
+  "MPEG_media": {
+   "media": [
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "water",
+     "alternatives": [
+      {
+       "uri": "water.mp4",
+       "mimeType": "application/mp4"
+      }
+     ]
+    },
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "labels",
+     "alternatives": [
+      {
+       "uri": "labels.json",
+       "mimeType": "application/vnd.websd.labels+json"
+      }
+     ]
+    }
+   ]
+  },
+  "KHR_lights_punctual": {
+   "lights": [
+    {
+     "type": "directional",
+     "color": [
+      1,
+      0.95,
+      0.88
+     ],
+     "intensity": 2.2
+    }
+   ]
+  }
+ },
+ "cameras": [
+  {
+   "type": "perspective",
+   "perspective": {
+    "yfov": 0.75,
+    "znear": 0.05,
+    "zfar": 200
+   }
+  }
+ ]
+}

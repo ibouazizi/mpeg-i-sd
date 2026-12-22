@@ -1,0 +1,847 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "websd samples"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    3,
+    6,
+    7,
+    8,
+    9
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "RGBA screen",
+   "translation": [
+    -3.3,
+    1.5,
+    0
+   ],
+   "rotation": [
+    0,
+    0.27154693695611287,
+    0,
+    0.962425197628238
+   ],
+   "children": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "frame",
+   "mesh": 0,
+   "translation": [
+    0,
+    0,
+    -0.06
+   ]
+  },
+  {
+   "name": "picture",
+   "mesh": 1
+  },
+  {
+   "name": "YCbCr screen",
+   "translation": [
+    3.3,
+    1.5,
+    0
+   ],
+   "rotation": [
+    0,
+    -0.27154693695611287,
+    0,
+    0.962425197628238
+   ],
+   "children": [
+    4,
+    5
+   ]
+  },
+  {
+   "name": "frame",
+   "mesh": 0,
+   "translation": [
+    0,
+    0,
+    -0.06
+   ]
+  },
+  {
+   "name": "picture",
+   "mesh": 2
+  },
+  {
+   "name": "stereo picture",
+   "mesh": 3,
+   "translation": [
+    0,
+    1.5,
+    -0.8
+   ]
+  },
+  {
+   "name": "floor",
+   "mesh": 4,
+   "rotation": [
+    -0.7071067811865475,
+    0,
+    0,
+    0.7071067811865476
+   ]
+  },
+  {
+   "name": "lamp",
+   "translation": [
+    0,
+    3.6,
+    2.5
+   ],
+   "extensions": {
+    "KHR_lights_punctual": {
+     "light": 0
+    }
+   }
+  },
+  {
+   "name": "Camera",
+   "camera": 0,
+   "translation": [
+    0,
+    1.8,
+    7
+   ],
+   "rotation": [
+    -0.028536516746296873,
+    0,
+    0,
+    0.9995927506799899
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "name": "frame",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4,
+      "TEXCOORD_0": 5
+     },
+     "indices": 2,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "RGBA screen",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 7,
+      "NORMAL": 8,
+      "TEXCOORD_0": 9
+     },
+     "indices": 6,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "YCbCr screen",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 11,
+      "NORMAL": 12,
+      "TEXCOORD_0": 13
+     },
+     "indices": 10,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "stereo picture",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 15,
+      "NORMAL": 16,
+      "TEXCOORD_0": 17
+     },
+     "indices": 14,
+     "material": 3
+    }
+   ]
+  },
+  {
+   "name": "floor",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 19,
+      "NORMAL": 20,
+      "TEXCOORD_0": 21
+     },
+     "indices": 18,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "frame",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.02,
+     0.02,
+     0.025,
+     1
+    ],
+    "metallicFactor": 0.2,
+    "roughnessFactor": 0.4
+   }
+  },
+  {
+   "name": "RGBA screen",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.35
+   },
+   "emissiveFactor": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": {
+    "index": 0
+   }
+  },
+  {
+   "name": "YCbCr screen",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.35
+   },
+   "emissiveFactor": [
+    1,
+    1,
+    1
+   ],
+   "emissiveTexture": {
+    "index": 1
+   }
+  },
+  {
+   "name": "stereo picture",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.6,
+    "baseColorTexture": {
+     "index": 2
+    }
+   },
+   "extensions": {
+    "KHR_materials_unlit": {},
+    "MPEG_material_stereo": {
+     "layers": [
+      {
+       "primaryReference": true,
+       "texture": 2,
+       "eyeChannel": 0
+      },
+      {
+       "primaryReference": false,
+       "texture": 3,
+       "eyeChannel": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "floor",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.2,
+     0.2,
+     0.22,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.25
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5121,
+   "type": "VEC4",
+   "count": 230400,
+   "normalized": true,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5121,
+   "type": "SCALAR",
+   "count": 345600,
+   "extensions": {
+    "MPEG_accessor_timed": {
+     "immutable": true
+    }
+   }
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 36,
+   "min": [
+    0
+   ],
+   "max": [
+    23
+   ]
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 24,
+   "min": [
+    -1.7000000476837158,
+    -1.0099999904632568,
+    -0.05000000074505806
+   ],
+   "max": [
+    1.7000000476837158,
+    1.0099999904632568,
+    0.05000000074505806
+   ]
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 24,
+   "min": [
+    -1,
+    -1,
+    -1
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 24
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 6,
+   "min": [
+    0
+   ],
+   "max": [
+    3
+   ]
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    -1.600000023841858,
+    -0.8999999761581421,
+    0
+   ],
+   "max": [
+    1.600000023841858,
+    0.8999999761581421,
+    0
+   ]
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    0,
+    0,
+    1
+   ],
+   "max": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 4
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 6,
+   "min": [
+    0
+   ],
+   "max": [
+    3
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    -1.600000023841858,
+    -0.8999999761581421,
+    0
+   ],
+   "max": [
+    1.600000023841858,
+    0.8999999761581421,
+    0
+   ]
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    0,
+    0,
+    1
+   ],
+   "max": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 4
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 6,
+   "min": [
+    0
+   ],
+   "max": [
+    3
+   ]
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    -0.949999988079071,
+    -0.949999988079071,
+    0
+   ],
+   "max": [
+    0.949999988079071,
+    0.949999988079071,
+    0
+   ]
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    0,
+    0,
+    1
+   ],
+   "max": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 4
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 6,
+   "min": [
+    0
+   ],
+   "max": [
+    3
+   ]
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    -8,
+    -5,
+    0
+   ],
+   "max": [
+    8,
+    5,
+    0
+   ]
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 4,
+   "min": [
+    0,
+    0,
+    1
+   ],
+   "max": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 4
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 921600
+  },
+  {
+   "buffer": 2,
+   "byteOffset": 0,
+   "byteLength": 345600
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 72
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 72,
+   "byteLength": 288
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 360,
+   "byteLength": 288
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 648,
+   "byteLength": 192
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 840,
+   "byteLength": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 852,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 900,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 948,
+   "byteLength": 32
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 980,
+   "byteLength": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 992,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1040,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1088,
+   "byteLength": 32
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1120,
+   "byteLength": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1132,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1180,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1228,
+   "byteLength": 32
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1260,
+   "byteLength": 12
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1272,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1320,
+   "byteLength": 48
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1368,
+   "byteLength": 32
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "cinema.bin",
+   "byteLength": 1400
+  },
+  {
+   "byteLength": 921600,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 4,
+     "media": 0
+    }
+   }
+  },
+  {
+   "byteLength": 345600,
+   "extensions": {
+    "MPEG_buffer_circular": {
+     "count": 4,
+     "media": 1
+    }
+   }
+  }
+ ],
+ "extensionsUsed": [
+  "MPEG_media",
+  "MPEG_texture_video",
+  "MPEG_buffer_circular",
+  "MPEG_accessor_timed",
+  "MPEG_sampler_YCbCr",
+  "KHR_materials_unlit",
+  "MPEG_material_stereo",
+  "KHR_lights_punctual"
+ ],
+ "extensions": {
+  "MPEG_media": {
+   "media": [
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "waves",
+     "alternatives": [
+      {
+       "uri": "waves.mp4",
+       "mimeType": "video/mp4;codecs=\"avc1.42E01E\"",
+       "tracks": [
+        {
+         "track": "#track_ID=1",
+         "codecs": "avc1.42E01E"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "waves (planes)",
+     "alternatives": [
+      {
+       "uri": "waves.mp4",
+       "mimeType": "video/mp4;codecs=\"avc1.42E01E\"",
+       "tracks": [
+        {
+         "track": "#track_ID=1",
+         "codecs": "avc1.42E01E"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "KHR_lights_punctual": {
+   "lights": [
+    {
+     "type": "point",
+     "color": [
+      1,
+      0.95,
+      0.9
+     ],
+     "intensity": 25
+    }
+   ]
+  }
+ },
+ "textures": [
+  {
+   "extensions": {
+    "MPEG_texture_video": {
+     "accessor": 0,
+     "width": 640,
+     "height": 360,
+     "format": "RGBA"
+    }
+   }
+  },
+  {
+   "sampler": 1,
+   "extensions": {
+    "MPEG_texture_video": {
+     "accessor": 1,
+     "width": 640,
+     "height": 360,
+     "format": "VK_FORMAT_G8_B8R8_2PLANE_420_UNORM"
+    }
+   }
+  },
+  {
+   "source": 0,
+   "sampler": 0
+  },
+  {
+   "source": 1,
+   "sampler": 0
+  }
+ ],
+ "samplers": [
+  {
+   "magFilter": 9729,
+   "minFilter": 9987,
+   "wrapS": 10497,
+   "wrapT": 10497
+  },
+  {
+   "magFilter": 9729,
+   "minFilter": 9987,
+   "extensions": {
+    "MPEG_sampler_YCbCr": {
+     "ycbcrModel": 2,
+     "ycbcrRange": 1,
+     "chromaFilter": 1
+    }
+   }
+  }
+ ],
+ "images": [
+  {
+   "uri": "left.png"
+  },
+  {
+   "uri": "right.png"
+  }
+ ],
+ "cameras": [
+  {
+   "type": "perspective",
+   "perspective": {
+    "yfov": 0.75,
+    "znear": 0.05,
+    "zfar": 200
+   }
+  }
+ ]
+}

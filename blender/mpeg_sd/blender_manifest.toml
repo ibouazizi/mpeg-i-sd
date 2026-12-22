@@ -1,0 +1,15 @@
+schema_version = "1.0.0"
+
+id = "mpeg_sd"
+version = "1.0.0"
+name = "MPEG-I Scene Description"
+tagline = "Create MPEG-I scenes (ISO/IEC 23090-14) and save them as glTF"
+maintainer = "MPEG-I SD tools"
+type = "add-on"
+tags = ["Import-Export", "Scene", "3D View"]
+blender_version_min = "4.5.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Write scenes and media files"
+network = "Serve the preview on this computer only"

@@ -1,0 +1,20 @@
+{
+  "name": "websd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web Presentation Engine for ISO/IEC 23090-14 (MPEG-I Scene Description), 2nd edition with Amendment 1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "samples": "node tools/make-samples.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

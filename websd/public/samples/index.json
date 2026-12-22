@@ -1,0 +1,124 @@
+[
+ {
+  "id": "garden",
+  "title": "Sakura garden",
+  "text": "A Japanese garden at dusk, made in Blender. Click the ground to send the visitor there, and click the visitor for a greeting. Drag the balls and throw them at the dolls. Click the bell or the drum. The space bar tidies up.",
+  "extensions": [
+   "MPEG_scene_interactivity",
+   "MPEG_node_avatar",
+   "MPEG_audio_spatial",
+   "MPEG_texture_video",
+   "MPEG_mesh_linking",
+   "MPEG_gaussian_splatting_transport"
+  ],
+  "url": "garden/garden.mp4"
+ },
+ {
+  "id": "materials",
+  "title": "Physically based materials",
+  "text": "Metallic-roughness grid, texture maps and the KHR_materials extensions. Pick a finish for the torus under Material variant.",
+  "extensions": [
+   "KHR_materials_*",
+   "KHR_lights_punctual",
+   "KHR_texture_transform"
+  ],
+  "url": "materials/materials.gltf"
+ },
+ {
+  "id": "interaction",
+  "title": "Interaction and physics",
+  "text": "Drag the orange ball into the wall of boxes. Click the lamp, walk up to the gate, drop the ball on the green pad, and click the red button to put everything back.",
+  "extensions": [
+   "MPEG_scene_interactivity",
+   "MPEG_node_interactivity",
+   "MPEG_media",
+   "MPEG_audio_spatial"
+  ],
+  "url": "interaction/interaction.gltf"
+ },
+ {
+  "id": "timed",
+  "title": "Timed geometry, lights and camera",
+  "text": "The flag, the colours of the lamps and the recommended viewport all come from metadata tracks through circular buffers. Drag to leave the recommended viewport.",
+  "extensions": [
+   "MPEG_media",
+   "MPEG_buffer_circular",
+   "MPEG_accessor_timed",
+   "MPEG_lights_punctual",
+   "MPEG_viewport_recommended",
+   "MPEG_lights_texture_based"
+  ],
+  "url": "timed/timed.gltf"
+ },
+ {
+  "id": "updates",
+  "title": "Scene updates",
+  "text": "A glTF JSON track sends JSON Patch samples that build a pagoda, light it up and take it down again.",
+  "extensions": [
+   "MPEG_scene_dynamic",
+   "MPEG_media"
+  ],
+  "url": "updates/updates.gltf"
+ },
+ {
+  "id": "cinema",
+  "title": "Video textures and stereo",
+  "text": "H.264 video in MPEG_texture_video, as RGBA on the left and as YCbCr planes with MPEG_sampler_YCbCr on the right. The picture in the middle has one layer per eye: switch the stereo mode to see it.",
+  "extensions": [
+   "MPEG_media",
+   "MPEG_texture_video",
+   "MPEG_sampler_YCbCr",
+   "MPEG_material_stereo",
+   "MPEG_buffer_circular"
+  ],
+  "url": "cinema/cinema.gltf"
+ },
+ {
+  "id": "sound",
+  "title": "Spatial audio",
+  "text": "Walk between the sources with W A S D. Each uses a different distance model. A wind recording in first-order ambisonics surrounds you, and the bell rings in a large hall. Press Sound first.",
+  "extensions": [
+   "MPEG_audio_spatial",
+   "MPEG_media",
+   "MPEG_buffer_circular",
+   "MPEG_accessor_timed"
+  ],
+  "url": "sound/sound.gltf"
+ },
+ {
+  "id": "avatar",
+  "title": "Avatar, linked mesh, animation timing",
+  "text": "The avatar turns its head to you and can wave or bow. The carp is a captured mesh that breathes on its own track, while its shadow mesh makes it swim. A timing track starts, speeds up and pauses that animation.",
+  "extensions": [
+   "MPEG_node_avatar",
+   "MPEG_mesh_linking",
+   "MPEG_animation_timing",
+   "MPEG_media",
+   "MPEG_buffer_circular"
+  ],
+  "url": "avatar/avatar.gltf"
+ },
+ {
+  "id": "anchors",
+  "title": "AR anchors",
+  "text": "A simulated XR runtime reports a floor, a table, a wall and a marker (the grey objects stand for the real room). The garden is scaled to the free space on the table, the scroll hangs on the wall, and the lantern follows your pointer. Move or lose a trackable in the panel.",
+  "extensions": [
+   "MPEG_anchor",
+   "MPEG_scene_interactivity",
+   "KHR_lights_punctual"
+  ],
+  "url": "anchors/anchors.gltf"
+ },
+ {
+  "id": "splats",
+  "title": "Gaussian splats and node mapping",
+  "text": "A cherry tree of 26,000 Gaussian splats that arrives in two stages, and splats stitched to a moving water mesh. The labels come from an external renderer, which follows the mapped nodes through the Generic Render Control API.",
+  "extensions": [
+   "KHR_gaussian_splatting",
+   "MPEG_gaussian_splatting_transport",
+   "MPEG_node_mapping",
+   "MPEG_accessor_timed"
+  ],
+  "url": "splats/splats.gltf"
+ }
+]

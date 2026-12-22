@@ -1,0 +1,537 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "websd samples"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1,
+    2
+   ],
+   "extensions": {
+    "MPEG_scene_dynamic": {
+     "media": 0
+    }
+   }
+  }
+ ],
+ "nodes": [
+  {
+   "name": "ground",
+   "mesh": 3,
+   "translation": [
+    0,
+    -0.1,
+    0
+   ]
+  },
+  {
+   "name": "sun",
+   "rotation": [
+    -0.42,
+    0.33,
+    0.17,
+    0.83
+   ],
+   "extensions": {
+    "KHR_lights_punctual": {
+     "light": 0
+    }
+   }
+  },
+  {
+   "name": "Camera",
+   "camera": 0,
+   "translation": [
+    4.2,
+    3.4,
+    6.4
+   ],
+   "rotation": [
+    -0.08653878634015506,
+    0.2851443648821264,
+    0.025859925704406882,
+    0.9542195731996407
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wall",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 1,
+      "NORMAL": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 0,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "roof",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7
+     },
+     "indices": 4,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "tip",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "TEXCOORD_0": 11
+     },
+     "indices": 8,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "ground",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 13,
+      "NORMAL": 14,
+      "TEXCOORD_0": 15
+     },
+     "indices": 12,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "wall",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.93,
+     0.9,
+     0.82,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.7
+   }
+  },
+  {
+   "name": "roof",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.13,
+     0.16,
+     0.22,
+     1
+    ],
+    "metallicFactor": 0.2,
+    "roughnessFactor": 0.45
+   }
+  },
+  {
+   "name": "tip",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.95,
+     0.75,
+     0.3,
+     1
+    ],
+    "metallicFactor": 1,
+    "roughnessFactor": 0.25
+   }
+  },
+  {
+   "name": "glow",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1,
+     0.85,
+     0.6,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.6
+   },
+   "emissiveFactor": [
+    1,
+    0.55,
+    0.2
+   ],
+   "extensions": {
+    "KHR_materials_emissive_strength": {
+     "emissiveStrength": 2
+    }
+   }
+  },
+  {
+   "name": "ground",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.35,
+     0.42,
+     0.3,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.95
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 36,
+   "min": [
+    0
+   ],
+   "max": [
+    23
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 24,
+   "min": [
+    -0.5,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 24,
+   "min": [
+    -1,
+    -1,
+    -1
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 24
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 48,
+   "min": [
+    0
+   ],
+   "max": [
+    21
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 22,
+   "min": [
+    -1.25,
+    -0.22499999403953552,
+    -1.25
+   ],
+   "max": [
+    1.25,
+    0.22499999403953552,
+    1.25
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 22,
+   "min": [
+    -0.5407575964927673,
+    -1,
+    -0.5407575964927673
+   ],
+   "max": [
+    0.5407575964927673,
+    1,
+    0.5407575964927673
+   ]
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 22
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 288,
+   "min": [
+    0
+   ],
+   "max": [
+    101
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 102,
+   "min": [
+    -0.05000000074505806,
+    -0.550000011920929,
+    -0.05000000074505806
+   ],
+   "max": [
+    0.05000000074505806,
+    0.550000011920929,
+    0.05000000074505806
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 102,
+   "min": [
+    -0.9993395209312439,
+    -1,
+    -0.9993395209312439
+   ],
+   "max": [
+    0.9993395209312439,
+    1,
+    0.9993395209312439
+   ]
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 102
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "type": "SCALAR",
+   "count": 960,
+   "min": [
+    0
+   ],
+   "max": [
+    325
+   ]
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 326,
+   "min": [
+    -4,
+    -0.10000000149011612,
+    -4
+   ],
+   "max": [
+    4,
+    0.10000000149011612,
+    4
+   ]
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "type": "VEC3",
+   "count": 326,
+   "min": [
+    -1,
+    -1,
+    -1
+   ],
+   "max": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "type": "VEC2",
+   "count": 326
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 72
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 72,
+   "byteLength": 288
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 360,
+   "byteLength": 288
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 648,
+   "byteLength": 192
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 840,
+   "byteLength": 96
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 936,
+   "byteLength": 264
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1200,
+   "byteLength": 264
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1464,
+   "byteLength": 176
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1640,
+   "byteLength": 576
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2216,
+   "byteLength": 1224
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3440,
+   "byteLength": 1224
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4664,
+   "byteLength": 816
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5480,
+   "byteLength": 1920
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7400,
+   "byteLength": 3912
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11312,
+   "byteLength": 3912
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15224,
+   "byteLength": 2608
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "updates.bin",
+   "byteLength": 17832
+  }
+ ],
+ "extensionsUsed": [
+  "KHR_materials_emissive_strength",
+  "KHR_lights_punctual",
+  "MPEG_media",
+  "MPEG_scene_dynamic"
+ ],
+ "extensions": {
+  "KHR_lights_punctual": {
+   "lights": [
+    {
+     "type": "directional",
+     "color": [
+      1,
+      0.93,
+      0.85
+     ],
+     "intensity": 2.6
+    }
+   ]
+  },
+  "MPEG_media": {
+   "media": [
+    {
+     "autoplay": true,
+     "loop": true,
+     "name": "updates",
+     "alternatives": [
+      {
+       "uri": "updates.mp4",
+       "mimeType": "application/mp4",
+       "tracks": [
+        {
+         "track": "#track_ID=1"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "cameras": [
+  {
+   "type": "perspective",
+   "perspective": {
+    "yfov": 0.75,
+    "znear": 0.05,
+    "zfar": 200
+   }
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+# This folder also holds clones of other projects. Only what is listed here belongs to the repository.
+/*
+!/.gitignore
+!/README.md
+!/websd/
+!/blender/
+!/scenes/
+!/site/
+
+node_modules/
+dist/
+__pycache__/
+*.blend1
+*.zip
+
+# The scan that the visitor of the garden was made from, and files that the build scripts write again
+/scenes/japanese_garden/avatar/
+/scenes/japanese_garden/cache/*
+!/scenes/japanese_garden/cache/*.pc2
+/scenes/japanese_garden/build.blend
+/scenes/japanese_garden/unwrapped.blend
+/scenes/japanese_garden/lit.blend
