@@ -234,7 +234,8 @@ setInterval(() => {
 }, 150);
 Object.assign(window, { engine, controls });
 
-entries = await fetch('samples/index.json').then((r) => r.json() as Promise<Entry[]>).catch(() => []);
+// An old list in the cache would lead to versions that are too large for the device.
+entries = await fetch('samples/index.json', { cache: 'no-cache' }).then((r) => r.json() as Promise<Entry[]>).catch(() => []);
 picker.append(...entries.map((e) => h('option', {}, e.title)));
 const url = query.get('url');
 const first = entries.find((e) => e.id === query.get('scene')) ?? entries[0];
