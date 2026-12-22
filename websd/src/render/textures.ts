@@ -1,29 +1,45 @@
 // glTF textures: images, video textures (MPEG_texture_video) and YCbCr video textures (MPEG_sampler_YCbCr).
 import type { Resources } from '../gltf/document.ts';
 import type { Gltf, GltfImage, GltfTexture } from '../gltf/types.ts';
+import type { Quality } from '../engine/quality.ts';
 import type { AccessorStore } from '../engine/store.ts';
 import { planarLayout } from '../mpeg/feeders/video.ts';
 import type { ProgramCache } from './gl.ts';
+import { imageSize } from './image-size.ts';
 import fullscreen from './shaders/fullscreen.vert?raw';
 import ycbcr from './shaders/ycbcr.frag?raw';
 
+/** A picture of the document on the GPU. All textures that use it share it. */
+interface Picture { signature: string; srgb?: GpuTexture; linear?: GpuTexture }
 interface GpuTexture { tex: WebGLTexture; width: number; height: number; ready: boolean; version: number; planes?: WebGLTexture[]; fbo?: WebGLFramebuffer }
 export interface BoundTexture { tex: WebGLTexture; sampler: WebGLSampler; version: number; width: number; height: number }
 
+/** The picture is not needed any more, which is no problem to tell anybody. */
+class Dropped extends Error {}
+const signature = (i: GltfImage): string => JSON.stringify([i.uri, i.bufferView]);
 const closed = (i: unknown): boolean => typeof VideoFrame !== 'undefined' && i instanceof VideoFrame && i.codedWidth === 0;
 
 export class TextureManager {
   private readonly gl: WebGL2RenderingContext;
   private readonly programs: ProgramCache;
-  private readonly images = new Map<GltfImage, { signature: string; bitmap: Promise<ImageBitmap> }>();
+  private readonly pictures = new Map<GltfImage, Picture>();
+  private readonly jobs = new Set<Promise<void>>();
+  /** Pictures that wait for being decoded, which takes much memory for a moment, and the pixels of those that are being decoded. */
+  private queue: { pixels: number; go: () => void; stop: (e: Error) => void }[] = [];
+  private decoding = 0;
+  /** Pictures of videos, for each colour space. */
   private readonly textures = new Map<GltfTexture, Map<string, GpuTexture>>();
   private readonly samplers = new Map<string, WebGLSampler>();
   private json: Gltf = { asset: { version: '2.0' } };
   private store!: AccessorStore;
   private resources!: Resources;
+  private quality: Quality;
   onerror: ((m: string) => void) | null = null;
 
-  constructor(gl: WebGL2RenderingContext, programs: ProgramCache) { this.gl = gl; this.programs = programs; }
+  constructor(gl: WebGL2RenderingContext, programs: ProgramCache, quality: Quality) { this.gl = gl; this.programs = programs; this.quality = quality; }
+
+  /** Pictures are loaded again in the size that the new level allows. */
+  setQuality(q: Quality): void { this.quality = q; this.forget(); }
 
   setScene(json: Gltf, store: AccessorStore, resources: Resources): void {
     this.json = json;
@@ -32,7 +48,15 @@ export class TextureManager {
     const live = new Set(json.textures);
     for (const [t, m] of this.textures) if (!live.has(t)) { for (const g of m.values()) this.free(g); this.textures.delete(t); }
     const images = new Set(json.images);
-    for (const i of this.images.keys()) if (!images.has(i)) this.images.delete(i);
+    for (const [i, p] of this.pictures) if (!images.has(i) || p.signature !== signature(i)) { this.drop(p); this.pictures.delete(i); }
+  }
+
+  private drop(p: Picture): void { for (const g of [p.srgb, p.linear]) if (g) this.free(g); }
+
+  private forget(): void {
+    for (const p of this.pictures.values()) this.drop(p);
+    this.pictures.clear();
+    for (const w of this.queue.splice(0)) w.stop(new Dropped('not needed any more'));
   }
 
   private free(g: GpuTexture): void {
@@ -44,26 +68,85 @@ export class TextureManager {
   dispose(): void {
     for (const m of this.textures.values()) for (const g of m.values()) this.free(g);
     this.textures.clear();
-    this.images.clear();
+    this.forget();
   }
 
-  bitmap(json: Gltf, index: number): Promise<ImageBitmap> {
-    this.json = json;
-    return this.image(index);
+  /** Decodes a picture of the document. Close it after use: it takes four bytes per pixel. */
+  async bitmap(json: Gltf, index: number): Promise<ImageBitmap> {
+    const img = json.images![index]!;
+    let pixels = 0;
+    try {
+      if (img.bufferView !== undefined) await this.store.load();
+      const bytes = img.bufferView !== undefined ? this.store.bufferViewBytes(img.bufferView) : await this.resources.bytes(img.uri ?? '');
+      const [w, h] = imageSize(bytes) ?? [2048, 2048];
+      await this.room(w * h);
+      pixels = w * h;
+      const file = new Blob([bytes as BlobPart], img.mimeType ? { type: img.mimeType } : {});
+      // Memory can be short for a moment, so a picture has three chances.
+      for (let wait = 1000; ; wait *= 3) {
+        try { return await this.decode(file); } catch (x) { if (wait > 3000) throw x; await new Promise((ok) => setTimeout(ok, wait)); }
+      }
+    } catch (x) { if (!(x instanceof Dropped)) this.onerror?.(`image ${index}: ${(x as Error).message}`); throw x; } finally { this.leave(pixels); }
   }
 
-  private image(index: number): Promise<ImageBitmap> {
-    const img = this.json.images![index]!;
-    const signature = JSON.stringify([img.uri, img.bufferView]);
-    let e = this.images.get(img);
-    if (!e || e.signature !== signature) {
-      const bytes = img.bufferView !== undefined ? this.store.load().then(() => this.store.bufferViewBytes(img.bufferView!)) : this.resources.bytes(img.uri ?? '');
-      const bitmap = bytes.then((b) => createImageBitmap(new Blob([b as BlobPart], img.mimeType ? { type: img.mimeType } : {}), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-      bitmap.catch((x: unknown) => this.onerror?.(`image ${index}: ${(x as Error).message}`));
-      this.images.set(img, (e = { signature, bitmap }));
+  private async decode(file: Blob): Promise<ImageBitmap> {
+    const options: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    const whole = await createImageBitmap(file, options);
+    const k = Math.min(this.quality.textureSize, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number) / Math.max(whole.width, whole.height);
+    if (!(k < 1)) return whole;
+    try {
+      return await createImageBitmap(whole, { ...options, resizeWidth: Math.max(1, Math.round(whole.width * k)), resizeHeight: Math.max(1, Math.round(whole.height * k)), resizeQuality: 'high' });
+    } finally { whole.close(); }
+  }
+
+  /** Waits until there is memory for decoding a picture of this size. One picture is always allowed. */
+  private room(pixels: number): Promise<void> {
+    return new Promise((go, stop) => { this.queue.push({ pixels, go, stop }); this.leave(0); });
+  }
+
+  private leave(pixels: number): void {
+    this.decoding -= pixels;
+    for (const w of [...this.queue]) if (!this.decoding || this.decoding + w.pixels <= this.quality.decodePixels) {
+      this.queue.splice(this.queue.indexOf(w), 1);
+      this.decoding += w.pixels;
+      w.go();
     }
-    return e.bitmap;
   }
+
+  private picture(index: number, srgb: boolean): GpuTexture | null {
+    const img = this.json.images?.[index];
+    if (!img) return null;
+    let p = this.pictures.get(img);
+    if (!p) this.pictures.set(img, (p = { signature: signature(img) }));
+    const kind = srgb ? 'srgb' : 'linear';
+    if (!p[kind]) {
+      p[kind] = this.create();
+      const job: Promise<void> = this.fill(p[kind]!, index, srgb).catch(() => undefined).then(() => { this.jobs.delete(job); });
+      this.jobs.add(job);
+    }
+    return p[kind]!;
+  }
+
+  private async fill(made: GpuTexture, index: number, srgb: boolean): Promise<void> {
+    const b = await this.bitmap(this.json, index), { gl } = this;
+    // The scene may have changed in the meantime.
+    if (gl.isTexture(made.tex)) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, made.tex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      // All sizes are reserved at once. Drivers would otherwise make a second, larger copy for the smaller sizes.
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(b.width, b.height))) + 1, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, b.width, b.height);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      // The driver keeps what was handed over until it has worked on it.
+      gl.flush();
+      Object.assign(made, { ready: true, width: b.width, height: b.height, version: 1 });
+    }
+    b.close();
+  }
+
+  /** Resolves when all pictures that were asked for are there, or cannot be loaded. */
+  async settled(): Promise<void> { while (this.jobs.size) await Promise.all(this.jobs); }
 
   /** Video textures that a material asked for and that have no picture yet, as index|srgb. */
   private readonly wanted = new Set<string>();
@@ -111,36 +194,19 @@ export class TextureManager {
   get(index: number | undefined, srgb: boolean): BoundTexture | null {
     const t = index === undefined ? undefined : this.json.textures?.[index];
     if (!t) return null;
-    let m = this.textures.get(t);
-    if (!m) this.textures.set(t, (m = new Map()));
     const video = t.extensions?.MPEG_texture_video;
     const state = video && this.store.state(video.accessor);
     // Until the media starts, the static image of the texture is shown (5.3.1.1).
     if (video && state?.current) {
-      const g = m.get(`video:${srgb}`);
+      const g = this.textures.get(t)?.get(`video:${srgb}`);
       if (g?.ready) return { tex: g.tex, sampler: this.sampler(t.sampler, true), version: g.version, width: g.width, height: g.height };
       this.wanted.add(`${this.json.textures!.indexOf(t)}|${srgb}`);
     }
     // Browsers decode WebP and AVIF themselves.
     const source = (t.extensions?.EXT_texture_webp?.source ?? t.extensions?.EXT_texture_avif?.source ?? t.source) as number | undefined;
     if (source === undefined) return null;
-    const key = `image:${srgb}:${source}`;
-    let g = m.get(key);
-    if (!g) {
-      const made = this.create();
-      m.set(key, (g = made));
-      this.image(source).then((b) => {
-        const { gl } = this;
-        if (!gl.isTexture(made.tex)) return;
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, made.tex);
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, b);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        Object.assign(made, { ready: true, width: b.width, height: b.height, version: 1 });
-      }, () => undefined);
-    }
-    return g.ready ? { tex: g.tex, sampler: this.sampler(t.sampler, true), version: g.version, width: g.width, height: g.height } : null;
+    const g = this.picture(source, srgb);
+    return g?.ready ? { tex: g.tex, sampler: this.sampler(t.sampler, true), version: g.version, width: g.width, height: g.height } : null;
   }
 
   private create(): GpuTexture {

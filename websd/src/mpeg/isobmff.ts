@@ -320,8 +320,9 @@ function parseMeta(u8: Uint8Array, meta: Box, file: IsoFile): void {
         const s = (w!.method === 1 ? (idat?.body ?? 0) : 0) + w!.base + o;
         return u8.subarray(s, l ? s + l : undefined);
       });
-      const data = new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
-      parts.reduce((a, p) => (data.set(p, a), a + p.length), 0);
+      // Items are large, so they are only copied when their bytes lie in several places.
+      const data = parts.length === 1 ? parts[0]! : new Uint8Array(parts.reduce((a, p) => a + p.length, 0));
+      if (parts.length !== 1) parts.reduce((a, p) => (data.set(p, a), a + p.length), 0);
       file.items.push({ id, name, contentType, contentEncoding, data });
     }
   }

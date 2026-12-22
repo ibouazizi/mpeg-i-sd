@@ -4,7 +4,8 @@ import { LoopWindow } from '../maf.ts';
 import type { BufferInfo, Feeder, TimeInfo } from '../maf.ts';
 import { COMPONENTS, COMPONENT_BYTES } from '../../gltf/accessor.ts';
 
-export interface Pcm { rate: number; channels: Float32Array[] }
+/** Whole tracks are kept, so decoded ones have 16 bits per sample and not 32. */
+export interface Pcm { rate: number; channels: (Float32Array | Int16Array)[] }
 
 export class AudioFeeder implements Feeder {
   readonly duration: number;
@@ -45,12 +46,13 @@ export class AudioFeeder implements Feeder {
       for (const info of this.infos) for (let c = 0; c < COMPONENTS[info.type]; c++, ch++) {
         const src = channels[ch];
         if (!src) continue;
+        const unit = src instanceof Int16Array ? 1 / 32767 : 1;
         const at = info.offset + c * COMPONENT_BYTES[info.componentType]!;
         for (let i = 0; i < n; i++) {
           let k = this.position + i;
           if (w.loop) k %= total;
           else if (k >= total) break;
-          const v = src[first + k] ?? 0;
+          const v = (src[first + k] ?? 0) * unit;
           if (info.componentType === 5126) out.setFloat32(at + i * info.stride, v, true);
           else out.setInt16(at + i * info.stride, Math.round(Math.max(-1, Math.min(1, v)) * 32767), true);
         }
@@ -77,5 +79,9 @@ export class AudioFeeder implements Feeder {
 export async function decodeAudio(bytes: Uint8Array, rate: number): Promise<Pcm> {
   const ctx = new OfflineAudioContext(1, 1, rate);
   const b = await ctx.decodeAudioData(bytes.slice().buffer as ArrayBuffer);
-  return { rate, channels: Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)) };
+  return { rate, channels: Array.from({ length: b.numberOfChannels }, (_, i) => {
+    const f = b.getChannelData(i), out = new Int16Array(f.length);
+    for (let k = 0; k < f.length; k++) out[k] = Math.round(Math.max(-1, Math.min(1, f[k]!)) * 32767);
+    return out;
+  }) };
 }

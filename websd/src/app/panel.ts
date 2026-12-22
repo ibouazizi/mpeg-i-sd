@@ -1,6 +1,7 @@
 // The side panel: what the scene holds, how it is shown, and the live state of its MPEG extensions.
 import type { DebugLayers } from '../engine/debug.ts';
 import type { Engine, ViewMode } from '../engine/engine.ts';
+import type { Level } from '../engine/quality.ts';
 import { AudioEngine } from '../engine/audio.ts';
 import type { Listening } from '../engine/audio.ts';
 import { SimulatedRuntime, TRACKABLE_NAMES } from '../engine/anchors.ts';
@@ -63,6 +64,9 @@ export class Panel {
 
   message(m: string): void { if (!this.messages.includes(m)) { this.messages.push(m); this.fill('Scene'); } }
 
+  /** Settings changed somewhere else. */
+  redraw(): void { this.fill('View'); }
+
   show(info: SceneInfo): void { this.info = info; this.messages.length = 0; this.revision = -1; this.refresh(); }
 
   /** Runs a few times per second. The content is only rebuilt when a scene update changed the document. */
@@ -106,6 +110,7 @@ export class Panel {
     const variants = (rt.json.extensions?.KHR_materials_variants as { variants?: { name: string }[] } | undefined)?.variants ?? [];
     const variant = h('select', { onchange: () => { s.variant = variant.selectedIndex ? variant.selectedIndex - 1 : null; } }, h('option', {}, 'Default'), variants.map((v, i) => h('option', { selected: s.variant === i }, v.name)));
     const layers: [keyof DebugLayers, string][] = [['triggers', 'Trigger areas'], ['colliders', 'Colliders'], ['anchors', 'Trackables'], ['lights', 'Lights'], ['audio', 'Audio sources']];
+    const quality = h('select', { title: 'Lower levels need less memory and are faster', onchange: () => { engine.level = quality.value as Level; keep('quality', quality.value); this.fill('View'); } }, ([['full', 'Full'], ['medium', 'Medium'], ['light', 'Light']] as const).map(([v, n]) => h('option', { value: v, selected: engine.level === v }, n)));
     const stats = h('p', { className: 'quiet' });
     refresh.push(() => text(stats, `${Math.round(engine.fps)} frames/s · ${engine.stats.draws} draws · ${engine.stats.triangles.toLocaleString('en')} triangles${engine.stats.splats ? ` · ${engine.stats.splats.toLocaleString('en')} splats` : ''} · light from ${engine.stats.environment}`));
     return [
@@ -113,7 +118,7 @@ export class Panel {
       ...(variants.length ? [section('Material variant', row('Variant', variant))] : []),
       section('Stereo', row('Mode', stereo), slider('Eye distance (m)', 0, 0.15, 0.001, s.eyeDistance, (v) => { s.eyeDistance = v; }), slider('Zero parallax (m)', 0.3, 12, 0.1, s.convergence, (v) => { s.convergence = v; })),
       ...(AudioEngine.sources(rt.json, rt.graph.nodes, rt.scene).length ? [section('Sound', row('I listen with', listening))] : []),
-      section('Picture', slider('Exposure', 0.1, 4, 0.05, s.exposure, (v) => { s.exposure = v; }), slider('Glow', 0, 1.5, 0.05, s.bloom, (v) => { s.bloom = v; }), check('Show the sky', s.showSky, (v) => { s.showSky = v; }), check('Shadows', s.shadows, (v) => { s.shadows = v; }), check('Reflections in water', s.reflections, (v) => { s.reflections = v; })),
+      section('Picture', row('Quality', quality), slider('Exposure', 0.1, 4, 0.05, s.exposure, (v) => { s.exposure = v; }), slider('Glow', 0, 1.5, 0.05, s.bloom, (v) => { s.bloom = v; }), check('Show the sky', s.showSky, (v) => { s.showSky = v; }), check('Shadows', s.shadows, (v) => { s.shadows = v; }), check('Reflections in water', s.reflections, (v) => { s.reflections = v; })),
       ...(rt.avatars.canWalk ? [section('Avatar', check('Walk where I click', s.clickToWalk, (v) => { s.clickToWalk = v; }))] : []),
       section('Show in the scene', ...layers.map(([k, n]) => check(n, s.debug[k], (v) => { s.debug[k] = v; }))),
       section('Performance', stats),

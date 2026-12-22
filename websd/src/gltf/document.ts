@@ -2,6 +2,7 @@
 import { isIsobmff, sampleData } from '../mpeg/isobmff.ts';
 import { parseShared } from '../mpeg/iso-cache.ts';
 import type { Item } from '../mpeg/isobmff.ts';
+import { fetchKept } from './keep.ts';
 import type { MediaFetcher } from '../mpeg/maf.ts';
 import type { Gltf } from './types.ts';
 
@@ -33,7 +34,7 @@ export class Resources implements MediaFetcher {
     const url = uri.startsWith('data:') ? uri : new URL(uri.split('#')[0]!, this.base).href;
     let p = this.cache.get(url);
     if (!p) {
-      p = fetch(url).then(async (r) => {
+      p = fetchKept(url).then(async (r) => {
         if (!r.ok) throw new Error(`${uri}: HTTP ${r.status}`);
         return this.receive(r);
       });

@@ -4,7 +4,7 @@ import type { LightInstance } from '../engine/lights.ts';
 import { jointMatrices } from '../engine/deform.ts';
 import type { AccessorStore, AccessorView } from '../engine/store.ts';
 import type { Resources } from '../gltf/document.ts';
-import type { Gltf, GltfMaterial, GltfPrimitive, StereoLayer, TextureInfo } from '../gltf/types.ts';
+import type { Gltf, GltfMaterial, GltfPrimitive, MpegTextureLight, StereoLayer, TextureInfo } from '../gltf/types.ts';
 import { aabb, frustum, m4, v3 } from '../math/math.ts';
 import type { Aabb, Mat4, Quat, Vec3, Vec4 } from '../math/math.ts';
 import { Bloom } from './bloom.ts';
@@ -21,6 +21,8 @@ import { splatExtension } from './splat-data.ts';
 import { SplatRenderer } from './splats.ts';
 import type { SplatItem } from './splats.ts';
 import { TextureManager } from './textures.ts';
+import { QUALITY } from '../engine/quality.ts';
+import type { Quality } from '../engine/quality.ts';
 import compositeFrag from './shaders/composite.frag?raw';
 import depthFrag from './shaders/depth.frag?raw';
 import fullscreen from './shaders/fullscreen.vert?raw';
@@ -67,7 +69,6 @@ interface Pass { f: FrameInput; vp: Mat4; camera: Vec3; env: EnvironmentLight; s
 
 export interface RenderStats { draws: number; triangles: number; splats: number; programs: number; environment: string }
 
-const SHADOW_SIZE = 4096;
 /** Mirrors that cover less of the view than this keep the environment map. */
 const MIN_MIRROR = 0.004;
 const BIAS = m4.from([0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0.5, 0.5, 0.5, 1]);
@@ -93,14 +94,15 @@ export class Renderer {
   private readonly geometry: GeometryCache;
   private readonly splats: SplatRenderer;
   private targets: ViewTarget[] = [];
-  private readonly shadowTex: WebGLTexture;
+  private shadowTex: WebGLTexture | null = null;
   private readonly shadowFbo: WebGLFramebuffer;
   private readonly overlayVao: WebGLVertexArrayObject;
   private readonly overlayBuffer: WebGLBuffer;
   private readonly boxes = new WeakMap<AccessorView, { version: number; box: Aabb }>();
   private readonly flats = new WeakMap<GltfPrimitive, { key: string; surface: FlatSurface | null }>();
   private readonly bloom: Bloom;
-  private readonly shadowSize: number;
+  private shadowSize = 0;
+  private quality: Quality;
   /** The mirrored view. Both eyes use it one after the other. */
   private mirrorTarget: ViewTarget | null = null;
   private lastMirror: GltfPrimitive | null = null;
@@ -109,8 +111,8 @@ export class Renderer {
   private reported = new Set<string>();
   private readonly units: number;
 
-  constructor(canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  constructor(canvas: HTMLCanvasElement, quality: Quality = QUALITY.full) {
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This browser does not provide WebGL2.');
     if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('This device cannot render to floating-point textures (EXT_color_buffer_float).');
     gl.getExtension('OES_texture_float_linear');
@@ -119,22 +121,15 @@ export class Renderer {
     this.units = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) as number;
     this.programs = new ProgramCache(gl);
     this.bloom = new Bloom(gl, this.programs);
-    this.shadowSize = Math.min(SHADOW_SIZE, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
-    this.textures = new TextureManager(gl, this.programs);
+    this.quality = quality;
+    this.textures = new TextureManager(gl, this.programs, quality);
     this.environment = new EnvironmentManager(gl, this.programs, this.textures);
     this.geometry = new GeometryCache(gl);
     this.splats = new SplatRenderer(gl, this.programs);
     this.splats.onerror = (m) => this.report(m);
     this.textures.onerror = (m) => this.report(m);
-    this.shadowTex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT32F, this.shadowSize, this.shadowSize);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
     this.shadowFbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
-    gl.drawBuffers([gl.NONE]);
+    this.createShadow();
     this.overlayVao = gl.createVertexArray();
     this.overlayBuffer = gl.createBuffer();
     gl.bindVertexArray(this.overlayVao);
@@ -144,6 +139,31 @@ export class Renderer {
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12);
     gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /** Pictures, shadows and render targets are made again in the size of the new level. */
+  setQuality(q: Quality): void {
+    this.quality = q;
+    this.textures.setQuality(q);
+    this.createShadow();
+    for (const t of [...this.targets, this.mirrorTarget]) t?.dispose();
+    this.targets = [];
+    this.mirrorTarget = null;
+  }
+
+  private createShadow(): void {
+    const { gl } = this;
+    this.shadowSize = Math.min(this.quality.shadowSize, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
+    gl.deleteTexture(this.shadowTex);
+    this.shadowTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT32F, this.shadowSize, this.shadowSize);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.shadowTex, 0);
+    gl.drawBuffers([gl.NONE]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
@@ -158,6 +178,15 @@ export class Renderer {
     this.splats.prune(prims);
   }
 
+  /** Loads the pictures of all materials that meshes use, so that nothing is white when the scene appears. */
+  async prepare(json: Gltf): Promise<void> {
+    const used = new Set((json.meshes ?? []).flatMap((m) => m.primitives.map((p) => p.material)));
+    const ask = (t: number, srgb: boolean): boolean => { this.textures.get(t, srgb); return false; };
+    for (const m of used) if (m !== undefined && json.materials?.[m]) planMaterial(json.materials[m], { ready: ask, units: this.units, baseTexture: undefined, hasNormal: true, hasTangent: true, thin: false, mirror: false });
+    for (const l of (json.extensions?.MPEG_lights_texture_based?.lights ?? []) as MpegTextureLight[]) for (const t of l.specularImages) ask(t, true);
+    await this.textures.settled();
+  }
+
   dispose(): void {
     this.geometry.dispose();
     this.splats.dispose();
@@ -168,6 +197,9 @@ export class Renderer {
     this.ready.clear();
     this.bounds = aabb.empty();
   }
+
+  /** Frees everything. The canvas can then get another renderer. */
+  end(): void { this.dispose(); this.splats.end(); }
 
   /** Local bounds of a view; min and max of the accessor are not trusted for timed data. */
   box(v: AccessorView, store: AccessorStore): Aabb {
@@ -463,7 +495,7 @@ export class Renderer {
     const h = canvas.height;
     if (this.targets.length !== (stereo ? 2 : 1) || this.targets.some((t) => t.width !== w || t.height !== h)) {
       for (const t of this.targets) t.dispose();
-      this.targets = Array.from({ length: stereo ? 2 : 1 }, () => new ViewTarget(gl, w, h, 4));
+      this.targets = Array.from({ length: stereo ? 2 : 1 }, () => new ViewTarget(gl, w, h, this.quality.samples));
     }
     for (const [k, target] of this.targets.entries()) {
       const v = views[k]!;
@@ -503,7 +535,7 @@ export class Renderer {
   /** Draws the mirrored view at half the resolution. Splats and transmissive objects do not show up in it. */
   private renderMirror(items: DrawItem[], pass: Pass, m: { mirror: Mirror; sky: Mat4 }, width: number, height: number): void {
     const w = Math.max(8, width >> 1), h = Math.max(8, height >> 1);
-    if (this.mirrorTarget?.width !== w || this.mirrorTarget.height !== h) { this.mirrorTarget?.dispose(); this.mirrorTarget = new ViewTarget(this.gl, w, h, 4); }
+    if (this.mirrorTarget?.width !== w || this.mirrorTarget.height !== h) { this.mirrorTarget?.dispose(); this.mirrorTarget = new ViewTarget(this.gl, w, h, this.quality.samples); }
     this.drawScene(items.filter((i) => !m.mirror.items.has(i)), this.mirrorTarget, pass, m.sky);
     this.mirrorTarget.captureScene();
   }

@@ -39,6 +39,8 @@ ${grid(['If a player doesn’t know …', 'it shows …', 'so give it …'], [
 <ul>
 <li>Offer H.264 for video, and AAC, Opus or WAV for sound, before anything newer. State the codec in <code>mimeType</code>.</li>
 <li>Pick the size of a video by the size it has on screen. A TV at the back of a room doesn't need 4K.</li>
+<li>Count the memory of textures, not their file size. In memory, a picture takes about 5 bytes per pixel, so one of 4096 × 4096 pixels takes 89 MB, even if its JPEG file has only 1 MB.</li>
+<li>Test on a phone. Browsers there stop a page that takes too much memory.</li>
 <li>For loops, cut sound at a zero crossing and give loops different lengths.</li>
 <li>Only autoplay what is part of the background. Start the rest with a trigger.</li>
 <li>Things that must stay together share an <code>autoplayGroup</code>.</li>

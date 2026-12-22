@@ -10,6 +10,8 @@ import { nodeTrigger } from './colliders.ts';
 import { buildOverlay } from './debug.ts';
 import type { DebugLayers } from './debug.ts';
 import { collectLights } from './lights.ts';
+import { QUALITY } from './quality.ts';
+import type { Level, Quality } from './quality.ts';
 import { SceneRuntime } from './runtime.ts';
 import type { RuntimeOptions, Source } from './runtime.ts';
 import { cameraProjection, recommendedView, recommendedViewports } from './viewport.ts';
@@ -36,7 +38,13 @@ export type ViewMode = { kind: 'free' } | { kind: 'follow' } | { kind: 'first' }
 
 export class Engine {
   readonly canvas: HTMLCanvasElement;
-  readonly renderer: Renderer;
+  renderer: Renderer;
+  private quality: Quality;
+  /** Falls below 1 while the device is too slow for the resolution. */
+  private scale = 1;
+  private judged = 0;
+  /** Changes of the level whose pictures are not ready yet. */
+  private switching = 0;
   readonly audio = new AudioEngine();
   settings: Settings = structuredClone(DEFAULT_SETTINGS);
   runtime: SceneRuntime | null = null;
@@ -50,6 +58,10 @@ export class Engine {
   onframe: ((dt: number) => void) | null = null;
   onload: (() => void) | null = null;
   onrendered: (() => void) | null = null;
+  /** The browser took the graphics memory away, usually because there is too little of it. Nothing is drawn any more until `restore`. */
+  onlost: (() => void) | null = null;
+  /** The files are there, and the pictures in them are made ready. */
+  onprepare: (() => void) | null = null;
   private freeCamera: number | null = null;
   /** State of the views that move with the avatar: times of the last step, of the last turn by the user, of the last walk and of the last walk with keys, the distance that walls allow, the slope behind the avatar, and the eyes. */
   private chase: { at: number; turned: number; walked: number; steered: number; distance: number; rise: number; eye: Vec3 | null } = { at: 0, turned: 0, walked: 0, steered: 0, distance: 0, rise: 0, eye: null };
@@ -61,16 +73,72 @@ export class Engine {
   private readonly options: Omit<RuntimeOptions, 'maf' | 'report'>;
   private readonly realTime: RealTimeResolver | undefined;
 
-  constructor(canvas: HTMLCanvasElement, options: Omit<RuntimeOptions, 'maf' | 'report'> & { realTime?: RealTimeResolver } = {}) {
+  constructor(canvas: HTMLCanvasElement, options: Omit<RuntimeOptions, 'maf' | 'report'> & { realTime?: RealTimeResolver; quality?: Level } = {}) {
     this.canvas = canvas;
     this.options = options;
     this.realTime = options.realTime;
-    this.renderer = new Renderer(canvas);
-    this.renderer.onerror = (m) => this.onmessage?.(m);
+    this.quality = QUALITY[options.quality ?? 'full'];
+    this.renderer = this.createRenderer();
+    this.apply(this.quality);
+    // Without this the browser would not give the context back.
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.stop(); this.renderer.end(); this.onlost?.(); });
     this.audio.onerror = (m) => this.onmessage?.(m);
   }
 
   onprogress: ((done: number, total: number) => void) | null = null;
+
+  /** How much memory and work the picture may take. */
+  get level(): Level { return this.quality.level; }
+  set level(l: Level) {
+    if (l === this.level) return;
+    const rt = this.runtime, running = this.raf !== 0 || this.switching > 0;
+    this.stop();
+    this.apply(QUALITY[l]);
+    this.renderer.setQuality(this.quality);
+    // The last picture stays until the new one is complete.
+    if (!running) return;
+    this.switching++;
+    void (rt ? this.prepare(rt) : Promise.resolve()).then(() => { if (!--this.switching) this.start(); });
+  }
+
+  /** Loads the pictures before the first frame. After a while the scene appears without those that are still missing. */
+  private async prepare(rt: SceneRuntime): Promise<void> {
+    const late = new Promise<void>((ok) => { setTimeout(ok, 20_000); });
+    // The graphics memory can be lost while pictures load. Then there is another renderer.
+    for (let r: Renderer | null = null; r !== this.renderer; ) {
+      r = this.renderer;
+      r.setScene(rt.json, rt.store, rt.resources);
+      await Promise.race([r.prepare(rt.json), late]);
+    }
+  }
+
+  private createRenderer(): Renderer {
+    const r = new Renderer(this.canvas, this.quality);
+    r.onerror = (m) => this.onmessage?.(m);
+    return r;
+  }
+
+  /**
+   * Draws again after the graphics memory was lost. The scene itself goes on where it was: only textures, buffers and shaders are
+   * made again. False when the browser does not give the graphics memory back.
+   */
+  async restore(level: Level = this.level): Promise<boolean> {
+    const { canvas } = this, { gl } = this.renderer;
+    if (gl.isContextLost()) await new Promise<void>((ok) => { canvas.addEventListener('webglcontextrestored', () => ok(), { once: true }); setTimeout(ok, 8000); });
+    if (gl.isContextLost()) return false;
+    this.stop();
+    this.apply(QUALITY[level]);
+    this.renderer = this.createRenderer();
+    if (this.runtime) await this.prepare(this.runtime);
+    this.start();
+    return true;
+  }
+
+  private apply(q: Quality): void {
+    this.quality = q;
+    this.scale = 1;
+    Object.assign(this.settings, { pixelRatio: q.pixelRatio, bloom: q.bloom, reflections: q.reflections });
+  }
 
   async load(source: Source, play = true): Promise<SceneRuntime | null> {
     const token = ++this.token;
@@ -78,9 +146,11 @@ export class Engine {
     // Another scene was chosen while this one loaded.
     if (token !== this.token) { rt.destroy(); return null; }
     this.unload();
+    this.onprepare?.();
+    await this.prepare(rt);
+    if (token !== this.token) { rt.destroy(); return null; }
     this.runtime = rt;
     rt.onupdate = () => this.renderer.setScene(rt.json, rt.store, rt.resources);
-    this.renderer.setScene(rt.json, rt.store, rt.resources);
     const [camera] = rt.cameras;
     this.view = { kind: 'free' };
     this.freeCamera = null;
@@ -300,10 +370,10 @@ export class Engine {
   frame(): void {
     const rt = this.runtime;
     const { canvas, settings: s } = this;
-    const k = Math.min(s.pixelRatio, devicePixelRatio || 1);
+    const k = Math.min(s.pixelRatio, devicePixelRatio || 1, Math.sqrt(this.quality.pixels / Math.max(1, canvas.clientWidth * canvas.clientHeight))) * this.scale;
     const w = Math.max(1, Math.round(canvas.clientWidth * k)), h = Math.max(1, Math.round(canvas.clientHeight * k));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    if (!rt) return;
+    if (!rt || this.renderer.gl.isContextLost()) return;
     this.updateCamera(rt, this.aspect);
     rt.step(this.world, this.projection);
     // Cameras in the scene moved in this step.
@@ -322,16 +392,31 @@ export class Engine {
 
   get stats(): RenderStats { return this.renderer.stats; }
 
+  /** Fewer pixels for a device that shows less than 20 frames per second, and more again when it has time left. */
+  private judge(now: number): void {
+    if (!this.quality.adapt || !this.runtime || now - this.judged < 3000) return;
+    if (this.judged && this.fps < 20) this.scale = Math.max(0.5, this.scale * 0.85);
+    else if (this.fps > 50) this.scale = Math.min(1, this.scale / 0.85);
+    this.judged = now;
+  }
+
+  /** A step or a picture failed. The browser says a moment later when lost graphics memory was the reason, and then `onlost` is enough. */
+  private failed(e: Error): void {
+    const { gl } = this.renderer;
+    this.stop();
+    setTimeout(() => { if (gl === this.renderer.gl && gl.isContextLost() || this.raf) return; console.error(e); this.onmessage?.(e.message); }, 1000);
+  }
+
   start(): void {
     const loop = (t: number): void => {
       this.raf = requestAnimationFrame(loop);
       const dt = this.last ? (t - this.last) / 1000 : 0;
       this.last = t;
       if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
-      try { this.onframe?.(dt); this.frame(); } catch (e) { this.onmessage?.((e as Error).message); console.error(e); this.stop(); }
+      try { this.onframe?.(dt); this.frame(); this.judge(t); } catch (e) { this.failed(e as Error); }
     };
     this.stop();
     this.raf = requestAnimationFrame(loop);
   }
-  stop(): void { cancelAnimationFrame(this.raf); this.last = 0; }
+  stop(): void { cancelAnimationFrame(this.raf); this.raf = this.last = 0; }
 }

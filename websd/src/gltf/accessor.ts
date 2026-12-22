@@ -38,15 +38,17 @@ export function staticLayout(json: Gltf, index: number): AccessorLayout {
   };
 }
 
-/** Copies the elements into a tightly packed array of the accessor's component type. */
-export function unpack(bytes: Uint8Array, l: AccessorLayout): TypedArray {
+/** The elements as a tightly packed array of the accessor's component type. With `share`, it is a view of the bytes where they are packed already. */
+export function unpack(bytes: Uint8Array, l: AccessorLayout, share = false): TypedArray {
   const n = COMPONENTS[l.type];
   const cb = COMPONENT_BYTES[l.componentType]!;
   const eb = elementBytes(l.type, l.componentType);
-  const out = new ARRAYS[l.componentType as keyof typeof ARRAYS](n * l.count);
-  const dst = new Uint8Array(out.buffer);
+  const Type = ARRAYS[l.componentType as keyof typeof ARRAYS];
   if (l.count && l.offset + l.stride * (l.count - 1) + eb > bytes.byteLength) throw new Error('accessor: elements run past the end of the buffer');
   const col = eb !== n * cb ? (l.type === 'MAT2' ? 2 : 3) : n;
+  if (share && col === n && l.stride === eb && (bytes.byteOffset + l.offset) % cb === 0) return new Type(bytes.buffer as ArrayBuffer, bytes.byteOffset + l.offset, n * l.count);
+  const out = new Type(n * l.count);
+  const dst = new Uint8Array(out.buffer);
   const colStride = eb !== n * cb ? eb / (n / col) : eb;
   if (col === n && l.stride === eb) {
     dst.set(bytes.subarray(l.offset, l.offset + eb * l.count));

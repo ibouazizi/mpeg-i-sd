@@ -1,9 +1,12 @@
 import './style.css';
 import { AudioEngine } from '../engine/audio.ts';
 import { Engine } from '../engine/engine.ts';
+import { deviceLevel, isLevel, lower } from '../engine/quality.ts';
+import type { Level } from '../engine/quality.ts';
 import type { SceneRuntime, Source } from '../engine/runtime.ts';
 import { AVATAR_HELP, Controls, HELP } from './controls.ts';
 import { h, icon, keep, kept, text } from './dom.ts';
+import { again, stopped, watch } from './guard.ts';
 import { drawLabels, LabelRenderer, LABELS } from './labels.ts';
 import { Panel } from './panel.ts';
 import type { SceneInfo } from './panel.ts';
@@ -20,14 +23,21 @@ const hint = h('button', { id: 'sound-hint', type: 'button', hidden: true, title
 const stage = h('main', { id: 'stage' }, canvas, labels, help, h('div', { id: 'top' }, hint, notice));
 document.body.append(stage);
 
+const query = new URLSearchParams(location.search);
+// The user chooses the quality, else the device does. A browser that had to stop the page gets a simpler picture.
+const failed = stopped(), wish = [query.get('quality'), kept('quality')].find(isLevel);
+const before = failed ?? wish ?? deviceLevel(navigator);
+const level = (failed && lower(failed)) || before;
+if (level !== before) keep('quality', level);
+
 let engine: Engine;
 try {
-  engine = new Engine(canvas, { mapping: (m) => m.register(LABELS, () => new LabelRenderer(engine, labels)) });
-  if (kept('listening') === 'loudspeakers') engine.audio.listening = 'loudspeakers';
+  engine = new Engine(canvas, { quality: level, mapping: (m) => m.register(LABELS, () => new LabelRenderer(engine, labels)) });
+  if ((kept('listening') ?? (level === 'light' ? 'loudspeakers' : '')) === 'loudspeakers') engine.audio.listening = 'loudspeakers';
 } catch (e) {
   notice.hidden = false;
   notice.className = 'error';
-  notice.textContent = `This page needs WebGL 2. ${(e as Error).message}`;
+  notice.textContent = failed ? 'The browser has no graphics memory left for this page. Close other pages, then load this one again.' : `This page needs WebGL 2. ${(e as Error).message}`;
   throw e;
 }
 const controls = new Controls(engine);
@@ -55,6 +65,10 @@ let entries: Entry[] = [];
 let current: { source: Source; info: SceneInfo } | null = null;
 let soundOn = false, audible = false, declined = false;
 let timer = 0;
+/** When the last scene started to load. */
+let since = 0;
+let simpler = level !== before;
+const SIMPLER = 'This device ran out of memory, so the picture is simpler now. You can change this in the panel under View.';
 
 const megabytes = (n: number): string => (n / 1e6).toFixed(n < 1e7 ? 1 : 0);
 
@@ -66,8 +80,8 @@ function loading(done: number, total: number): void {
   notice.style.setProperty('--done', `${(done / total) * 100}%`);
 }
 
-function say(m: string, error = false): void {
-  notice.textContent = m;
+function say(m: string, error = false, ...more: Node[]): void {
+  notice.replaceChildren(m, ...more);
   notice.hidden = !m;
   notice.className = error ? 'error' : '';
   clearTimeout(timer);
@@ -106,6 +120,8 @@ function describe(rt: SceneRuntime, info: SceneInfo): SceneInfo {
 async function load(source: Source, own: SceneInfo, described = false): Promise<void> {
   say('Loading…');
   clearTimeout(timer);
+  since = performance.now();
+  watch(() => engine.level);
   try {
     const rt = await engine.load('url' in source ? source : { files: new Map(source.files), main: source.main });
     if (!rt) return;
@@ -117,7 +133,8 @@ async function load(source: Source, own: SceneInfo, described = false): Promise<
     panel.show(info);
     audible = AudioEngine.sources(rt.json, rt.graph.nodes, rt.scene).length > 0;
     hintAtSound();
-    say(engine.walkable ? 'Click the ground to send the avatar there.' : '');
+    say(simpler ? SIMPLER : engine.walkable ? 'Click the ground to send the avatar there.' : '');
+    simpler = false;
   } catch (e) { console.error(e); say(`The scene did not load: ${(e as Error).message}`, true); }
 }
 
@@ -152,8 +169,40 @@ window.addEventListener('dragover', (e) => { e.preventDefault(); document.body.c
 window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
 window.addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('drop'); if (e.dataTransfer) dropped(e.dataTransfer.items).then(openFiles, (x: Error) => say(x.message, true)); });
 
+/** Something to do about a problem, as a button below the message. */
+const offer = (label: string, act: () => void): HTMLElement => h('div', { className: 'offer' }, h('button', { type: 'button', onclick: act }, label));
+
+const TOO_LITTLE = 'This device has too little graphics memory for this scene.';
+/** The lightest picture has had its second chance. */
+let retried = false;
+// Too little memory shows while a scene loads. Later the reason is another one, like a new driver.
+engine.onlost = () => {
+  // Browsers show an empty, white canvas.
+  canvas.style.visibility = 'hidden';
+  const early = performance.now() - since < 90_000, next = early ? (lower(engine.level) ?? (retried ? null : engine.level)) : engine.level;
+  retried ||= early && next === engine.level;
+  if (next) void redraw(next, early); else say(TOO_LITTLE, true, offer('Try again', () => void redraw(engine.level, true)));
+};
+
+/** Only the picture is made again, not the scene. When the browser does not allow that, the page starts again at a lower level. */
+async function redraw(next: Level, early: boolean): Promise<void> {
+  const less = next !== engine.level;
+  say('The graphics memory ran out. The picture is made again…');
+  since = performance.now();
+  if (!(await engine.restore(next))) {
+    if (less) again(early); else say(TOO_LITTLE, true, offer('Load the page again', () => again(false)));
+    return;
+  }
+  canvas.style.visibility = '';
+  if (less) keep('quality', next);
+  // A scene that is still loading says it when it is there.
+  if (less && !engine.runtime) { simpler = true; return; }
+  panel.redraw();
+  say(less ? SIMPLER : '');
+}
 engine.onmessage = (m) => { console.warn(m); panel.message(m); };
 engine.onprogress = loading;
+engine.onprepare = () => { notice.className = ''; notice.textContent = 'Preparing the picture…'; };
 engine.onframe = (dt) => controls.update(dt);
 engine.onrendered = drawLabels;
 setInterval(() => {
@@ -168,12 +217,14 @@ setInterval(() => {
 }, 150);
 Object.assign(window, { engine, controls });
 
-const query = new URLSearchParams(location.search);
 entries = await fetch('samples/index.json').then((r) => r.json() as Promise<Entry[]>).catch(() => []);
 picker.append(...entries.map((e) => h('option', {}, e.title)));
 const url = query.get('url');
 const first = entries.find((e) => e.id === query.get('scene')) ?? entries[0];
 engine.start();
-if (url) { picker.selectedIndex = -1; await load({ url: new URL(url, document.baseURI).href }, { title: url.split('/').pop() || url, text: '' }); }
-else if (first) await openEntry(first);
-else say('No sample scenes were found. Open a file instead.', true);
+const begin = url ? { title: url.split('/').pop() || url, run: () => load({ url: new URL(url, document.baseURI).href }, { title: url.split('/').pop() || url, text: '' }) } : first && { title: first.title, run: () => openEntry(first) };
+picker.selectedIndex = url || !first ? -1 : entries.indexOf(first);
+if (!begin) say('No sample scenes were found. Open a file instead.', true);
+// When not even the simplest picture worked, the page does not try again by itself.
+else if (failed === level) say(`This device stopped the page while it showed “${begin.title}”, because it needs too much memory. Choose another scene below.`, true, offer('Load it anyway', () => void begin.run()));
+else await begin.run();

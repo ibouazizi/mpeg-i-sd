@@ -159,6 +159,9 @@ export class SplatRenderer {
   }
 
   dispose(): void { this.prune(new Set()); }
+
+  /** Nothing can be drawn after this. */
+  end(): void { this.dispose(); this.worker.terminate(); }
 }
 
 /** splat.vert reads 273 splats of 15 texels per row of 4096: move the data to that grid. */

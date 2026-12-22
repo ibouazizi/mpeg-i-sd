@@ -100,7 +100,8 @@ export class AccessorStore {
     else {
       const b = this.buffers.get(this.json.buffers![this.json.bufferViews![a.bufferView]!.buffer]!)?.bytes;
       if (!b) return null;
-      data = unpack(b, layout);
+      // Meshes are large, so they are not copied. Sparse elements are written into the array.
+      data = unpack(b, layout, !a.sparse);
     }
     if (a.sparse) {
       const { count, indices, values } = a.sparse;

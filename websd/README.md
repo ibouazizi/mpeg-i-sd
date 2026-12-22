@@ -63,6 +63,20 @@ static colliders, climbs steps up to 25 cm, pushes movable objects, and after 15
 - The View tab asks whether you listen with headphones or loudspeakers. For headphones, the direction of sounds is calculated with head-related filters.
 - `extras.title` and `extras.description` of the scene appear in the Scene tab.
 
+## Memory and small devices
+
+Phones, televisions and refrigerators stop a page that takes too much memory. `src/engine/quality.ts` has three levels, `full`, `medium` and
+`light`, which limit the size of textures, shadows and the picture. The viewer chooses one by device, `?quality=light` or the View tab choose
+another. In a program, use `new Engine(canvas, { quality: deviceLevel(navigator) })` or set `engine.level`.
+
+- A picture is on the GPU once, whatever number of textures use it, and its decoded copy is closed after the upload.
+- When the browser takes the graphics memory away, `engine.onlost` is called. `await engine.restore('light')` makes the picture again. The
+  scene itself keeps running.
+- `src/app/guard.ts` notices when the browser stopped the whole page, and starts one level lower. Files above 3 MB are kept in the Cache API
+  (`src/gltf/keep.ts`), so that this does not download them again.
+- http://localhost:5183/tools/memory.html?scene=garden&dpr=3&quality=medium runs the viewer and counts what it allocates. Call `memory()` in
+  the console, or `memory('image texture')` for details.
+
 ## Structure
 
 | Folder | Content |

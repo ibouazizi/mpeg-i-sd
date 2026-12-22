@@ -64,7 +64,11 @@ export function triangles(store: AccessorStore, prim: GltfPrimitive, vertexCount
   if (prim.indices !== undefined && !idx) return null;
   const n = idx ? idx.count : vertexCount;
   const at = (i: number): number => (idx ? idx.data[i]! : i);
-  if (mode === 4) return Uint32Array.from({ length: n - (n % 3) }, (_, i) => at(i));
+  if (mode === 4) {
+    const list = new Uint32Array(n - (n % 3));
+    if (idx) list.set(idx.data.subarray(0, list.length)); else for (let i = 0; i < list.length; i++) list[i] = i;
+    return list;
+  }
   const out = new Uint32Array(Math.max(0, n - 2) * 3);
   for (let i = 0; i + 2 < n; i++) out.set(mode === 6 ? [at(0), at(i + 1), at(i + 2)] : i % 2 ? [at(i + 1), at(i), at(i + 2)] : [at(i), at(i + 1), at(i + 2)], i * 3);
   return out;

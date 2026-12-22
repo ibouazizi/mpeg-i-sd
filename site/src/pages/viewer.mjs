@@ -58,6 +58,14 @@ ${grid(['Do this', 'To'], [
 <li><strong>View:</strong> cameras and recommended viewports, material variants, stereo, picture settings, and helpers that draw trigger areas, colliders, trackables, lights and sound sources into the scene.</li>
 <li><strong>Live:</strong> what is going on right now. Behaviors with triggers that light up, a button to start each by hand, anchors that you can move or lose, gestures of avatars, media with the frames in their buffers, and the level of each sound source.</li>
 </ul>
+<h2 id="quality">Quality and memory</h2>
+<p>A large scene can need more memory than a phone, a television or a refrigerator gives to a web page. The browser then stops the page, without a message. So the viewer picks one of three levels for your device. You can change it under ${'<b class="path">View</b><span class="sep"> › </span><b class="path">Picture</b><span class="sep"> › </span><b class="path">Quality</b>'}, and the viewer remembers your choice.</p>
+${grid(['Level', 'Chosen for', 'Textures up to', 'Picture'], [
+    ['Full', 'Computers', 'Original size', 'Twice the screen’s basic resolution, sharp shadows, smooth edges'],
+    ['Medium', 'Phones and tablets', '1024 pixels', '1.5 times the basic resolution, softer shadows, smooth edges'],
+    ['Light', 'Televisions, refrigerators, and devices with 2 GB of memory or less', '512 pixels', 'Basic resolution, soft shadows, no reflections in water and no glow'],
+  ])}
+<p>If the graphics memory still runs out, the viewer goes down one level and makes only the picture again. The scene carries on where it was. Large scenes are also kept on your device, so a later start doesn’t have to download them again.</p>
 <h2 id="support">What it supports</h2>
 ${grid(['Extension', 'Support', 'Notes'], EXTENSIONS.map((e) => [`<a href="/extensions/${e.slug}/">${e.title}</a>`, `<span class="level ${e.viewer[0]}">${LEVEL[e.viewer[0]]}</span>`, e.viewer[1]]))}
 <p>From glTF it supports the core format, and the material extensions for anisotropy, clearcoat, diffuse transmission, dispersion, index of refraction, iridescence, sheen, specular, transmission, volume, emissive strength, unlit and variants. It can't read Draco, meshopt and Basis Universal compression.</p>
@@ -69,7 +77,8 @@ ${grid(['Extension', 'Support', 'Notes'], EXTENSIONS.map((e) => [`<a href="/exte
 <li><strong>A file is missing.</strong> A <code>.gltf</code> refers to other files. Drop them all at once, or the whole folder.</li>
 <li><strong>No sound.</strong> Choose <b class="path">Turn on the sound</b> at the top of the scene, and check the volume in the bar and on your device. The Live tab shows which sources are playing.</li>
 <li><strong>The video stays dark.</strong> It has to be H.264 or another codec that your browser knows, and the page has to use HTTPS.</li>
-<li><strong>It runs slowly.</strong> Switch off reflections and shadows under View › Picture, or make the window smaller.</li>
+<li><strong>It runs slowly.</strong> Choose a lower <a href="#quality">quality</a> under View › Picture, or make the window smaller.</li>
+<li><strong>The page starts again by itself, or closes.</strong> The device has too little memory for the scene. Choose <b class="path">Light</b> under View › Picture › Quality.</li>
 </ul>
 <h2 id="embed">Use it in your own page</h2>
 ${code('<iframe src="https://mpeg-sd.org/viewer/?scene=garden"\n        style="width: 100%; aspect-ratio: 16 / 9; border: 0"\n        allow="autoplay; fullscreen" title="Sakura garden"></iframe>', '', 'html')}
