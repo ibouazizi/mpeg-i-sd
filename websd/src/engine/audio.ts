@@ -17,6 +17,7 @@ interface Voice {
 }
 interface ReverbUnit { signature: string; input: DelayNode; convolver: ConvolverNode; output: GainNode }
 
+export type Listening = 'headphones' | 'loudspeakers';
 export interface VoiceStatus { id: number; type: string; gain: number; distance: number; playing: boolean }
 
 export class AudioEngine {
@@ -25,6 +26,7 @@ export class AudioEngine {
   private voices = new Map<string, Voice>();
   private units = new Map<number, ReverbUnit>();
   private volume = 1;
+  private model: PanningModelType = 'HRTF';
   onerror: ((m: string) => void) | null = null;
   private reported = new Set<string>();
 
@@ -44,6 +46,13 @@ export class AudioEngine {
 
   get running(): boolean { return this.ctx?.state === 'running'; }
   setVolume(v: number): void { this.volume = v; if (this.master && this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
+
+  /** Headphones get the filters of a human head (HRTF). Through loudspeakers these are barely heard for low notes, so there the levels of left and right give the direction. */
+  get listening(): Listening { return this.model === 'HRTF' ? 'headphones' : 'loudspeakers'; }
+  set listening(l: Listening) {
+    this.model = l === 'headphones' ? 'HRTF' : 'equalpower';
+    for (const v of this.voices.values()) for (const p of v.panners) p.panningModel = this.model;
+  }
 
   private report(m: string): void { if (!this.reported.has(m)) { this.reported.add(m); this.onerror?.(m); } }
 
@@ -82,7 +91,7 @@ export class AudioEngine {
 
   private panner(p: Vec3): PannerNode {
     // The distance gain follows Annex D and is applied before, so the panner only adds the direction.
-    const n = new PannerNode(this.ctx!, { panningModel: 'HRTF', distanceModel: 'linear', rolloffFactor: 0 });
+    const n = new PannerNode(this.ctx!, { panningModel: this.model, distanceModel: 'linear', rolloffFactor: 0 });
     place(n, p, this.ctx!.currentTime, true);
     return n;
   }

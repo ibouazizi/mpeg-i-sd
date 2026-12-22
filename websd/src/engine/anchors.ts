@@ -40,7 +40,7 @@ export class SimulatedRuntime implements XrRuntime {
       case TrackableType.marker2d: return at(place([0.6, 0.75, -1]), [0.4, 1, 0.4]);
       case TrackableType.marker3d: return at(place([-0.8, 0.5, -1.2]));
       case TrackableType.markerGeo: {
-        const [lon = 0, lat = 0, up = 0] = t.coordinates ?? [];
+        const [lon = 0, lat = 0, up = 0] = t.coordinates ?? t.coordinate ?? t.geoCoordinate ?? [];
         const o = (this.origin ??= [lon, lat, up]);
         // Local tangent plane: x east, y up, -z true north. Good enough for the few kilometres in which a marker is visible.
         const r = 6378137;

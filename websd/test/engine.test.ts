@@ -244,6 +244,20 @@ test('timed vertices reach the scene through a circular buffer', async () => {
   assert.equal(s.rt.media.get(0)!.timeline.state, 'ended');
 });
 
+test('a buffer may number tracks that the alternative does not describe', async () => {
+  const b = new Builder('t');
+  const f = new Float32Array([0, 1, 0, 1, 1, 0, 0, 2, 0]);
+  b.files.set('v.mp4', writeIsobmff({ brands: ['isom'], tracks: [{ handler: 'meta', timescale: 10, entry: entries.mett('application/octet-stream'), samples: [{ data: new Uint8Array(f.buffer), duration: 5 }] }] }));
+  b.media({ alternatives: [{ uri: 'v.mp4', mimeType: 'application/mp4' }] });
+  const [pos] = b.timed(0, [{ type: 'VEC3', count: 3 }], { tracks: [0] });
+  b.json.meshes!.push({ primitives: [{ attributes: { POSITION: pos! } }] });
+  b.node({ name: 'tri', mesh: 0 });
+  const s = await Stage.open(b);
+  await s.settle();
+  assert.deepEqual(s.messages, []);
+  assert.equal(s.rt.store.floats(pos)![1], 1);
+});
+
 test('animation timing samples (glat) drive the animations', async () => {
   const b = new Builder('t');
   b.node({ name: 'n', mesh: b.mesh(cube) });

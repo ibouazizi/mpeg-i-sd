@@ -8,6 +8,7 @@ interaction, spatial audio, avatars and AR anchors to glTF 2.0.
 | [`websd`](websd) | A viewer for the browser, in TypeScript on WebGL 2, WebCodecs and Web Audio. No runtime dependencies. |
 | [`blender`](blender) | An add-on for Blender 4.5 or later that creates scenes and saves them as `.gltf`, `.glb` or MP4. |
 | [`scenes/japanese_garden`](scenes/japanese_garden) | A garden that uses most of the extensions, with the scripts that build it. |
+| [`site`](site) | The website https://mpeg-sd.org: every extension explained, authoring guidelines, tutorials, and the state of the standard. |
 
 Try the viewer: https://mpeg-sd.org/viewer/
 

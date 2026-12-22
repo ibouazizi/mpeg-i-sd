@@ -1113,19 +1113,19 @@
    "lights": [
     {
      "light": 0,
-     "nature": 1,
+     "nature": "VIRTUAL",
      "color_accessor": 14,
      "intensity_accessor": 15
     },
     {
      "light": 1,
-     "nature": 1,
+     "nature": "VIRTUAL",
      "color_accessor": 16,
      "intensity_accessor": 17
     },
     {
      "light": 2,
-     "nature": 1,
+     "nature": "VIRTUAL",
      "color_accessor": 18,
      "intensity_accessor": 19
     }
@@ -1135,8 +1135,8 @@
    "lights": [
     {
      "name": "dusk",
-     "nature": 1,
-     "projection": 0,
+     "nature": "VIRTUAL",
+     "projection": "EQUIRECTANGULAR",
      "irradianceAccessor": 20,
      "rotationAccessor": 21,
      "intensityAccessor": 22,

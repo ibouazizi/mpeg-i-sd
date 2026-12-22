@@ -162,7 +162,7 @@ class Trackable(bpy.types.PropertyGroup):
     path: StringProperty(name='Path', default='/user/hand/right/aim/pose', description='OpenXR path of the controller')
     constraint: EnumProperty(name='Direction', items=CONSTRAINTS)
     marker: PointerProperty(type=bpy.types.Object, name='Marker', description='Object that shows what the marker looks like')
-    coordinates: FloatVectorProperty(name='Latitude, longitude, height', precision=6)
+    coordinates: FloatVectorProperty(name='Longitude, latitude, height', precision=6)
     trackable_id: StringProperty(name='Identifier')
 
 

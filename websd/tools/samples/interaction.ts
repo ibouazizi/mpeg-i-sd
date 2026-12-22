@@ -14,7 +14,7 @@ export const interaction: Sample = {
     const triggers: any[] = [], actions: any[] = [], behaviors: any[] = [];
     const T = (x: any): number => triggers.push(x) - 1;
     const A = (x: any): number => actions.push(x) - 1;
-    const B = (name: string, t: number[], a: number[], activation: number, x: object = {}): void => { behaviors.push({ name, triggers: t, actions: a, triggersCombinationControl: '', triggersActivationControl: activation, actionsControl: 1, ...x }); };
+    const B = (name: string, t: number[], a: number[], activation: number, x: object = {}): void => { behaviors.push({ name, triggers: t, actions: a, triggersCombinationControl: t.map((i) => `#${i}`).join('|'), triggersActivationControl: activation, actionsControl: 1, ...x }); };
     const body = (collider: number, mass: number, x: object = {}): object => ({ MPEG_node_interactivity: { triggers: [{ type: 0, collider, isStatic: false, physics: { useGravity: true, mass, restitution: 0.25, staticFriction: 0.6, dynamicFriction: 0.45, linearDamping: 0.05, angularDamping: 0.15, ...x } }] } });
     const solid = (collider: number, x: object = {}): object => ({ MPEG_node_interactivity: { triggers: [{ type: 0, collider, isStatic: true, physics: { useGravity: false, mass: 0, restitution: 0.3, staticFriction: 0.8, dynamicFriction: 0.6 }, ...x }] } });
 

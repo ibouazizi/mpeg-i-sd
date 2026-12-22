@@ -609,7 +609,7 @@
        "actions": [
         0
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#0",
        "triggersActivationControl": 1,
        "actionsControl": 1,
        "priority": 5
@@ -623,7 +623,7 @@
         1,
         2
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#1",
        "triggersActivationControl": 1,
        "actionsControl": 1
       },
@@ -635,7 +635,7 @@
        "actions": [
         3
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#1",
        "triggersActivationControl": 4,
        "actionsControl": 1
       },
@@ -647,7 +647,7 @@
        "actions": [
         5
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#2",
        "triggersActivationControl": 0,
        "actionsControl": 1
       },
@@ -661,7 +661,7 @@
         7,
         4
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#3",
        "triggersActivationControl": 1,
        "actionsControl": 1
       },
@@ -675,7 +675,7 @@
         9,
         4
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#4",
        "triggersActivationControl": 1,
        "actionsControl": 1
       },
@@ -687,7 +687,7 @@
        "actions": [
         10
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#5",
        "triggersActivationControl": 1,
        "actionsControl": 1
       },
@@ -699,7 +699,7 @@
        "actions": [
         11
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#5",
        "triggersActivationControl": 4,
        "actionsControl": 1
       },
@@ -728,7 +728,7 @@
         27,
         28
        ],
-       "triggersCombinationControl": "",
+       "triggersCombinationControl": "#6|#7",
        "triggersActivationControl": 1,
        "actionsControl": 1,
        "priority": 3

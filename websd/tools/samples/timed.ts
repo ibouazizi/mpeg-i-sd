@@ -27,7 +27,7 @@ export const timed: Sample = {
     b.files.set('lights.mp4', raw(Array.from({ length: 80 }, (_, i) => floats(...lights.map((_, k) => [...hsv((i / 80 + k / 3) % 1, 0.85, 1), 22 + 20 * Math.sin((i / 80) * 2 * Math.PI * 2 + k * 2)]))), 20));
     const lm = b.media({ name: 'lights', alternatives: [{ uri: 'lights.mp4', mimeType: 'application/mp4' }] });
     const values = b.timed(lm, lights.flatMap(() => [{ type: 'VEC3' as const, count: 1 }, { type: 'SCALAR' as const, count: 1 }]));
-    b.extension('MPEG_lights_punctual', { lights: lights.map((light, i) => ({ light, nature: 1, color_accessor: values[i * 2], intensity_accessor: values[i * 2 + 1] })) });
+    b.extension('MPEG_lights_punctual', { lights: lights.map((light, i) => ({ light, nature: 'VIRTUAL', color_accessor: values[i * 2], intensity_accessor: values[i * 2 + 1] })) });
 
     // Environment that turns: six faces packed in one picture, with timed rotation and constant irradiance.
     const W = 512, H = 256;
@@ -41,7 +41,7 @@ export const timed: Sample = {
     b.files.set('sky.mp4', raw(Array.from({ length: 120 }, (_, i) => floats(sh, yaw((i / 120) * 2 * Math.PI), [1])), 10));
     const sm = b.media({ name: 'sky', alternatives: [{ uri: 'sky.mp4', mimeType: 'application/mp4' }] });
     const [irr, rot, int] = b.timed(sm, [{ type: 'VEC3', count: 9 }, { type: 'VEC4', count: 1 }, { type: 'SCALAR', count: 1 }]);
-    b.extension('MPEG_lights_texture_based', { lights: [{ name: 'dusk', nature: 1, projection: 0, irradianceAccessor: irr, rotationAccessor: rot, intensityAccessor: int, specularImages: [env] }] });
+    b.extension('MPEG_lights_texture_based', { lights: [{ name: 'dusk', nature: 'VIRTUAL', projection: 'EQUIRECTANGULAR', irradianceAccessor: irr, rotationAccessor: rot, intensityAccessor: int, specularImages: [env] }] });
     b.sceneExtension('MPEG_lights_texture_based', { light: 0 });
 
     b.node({ name: 'mirror', mesh: b.mesh(shapes.sphere(0.6), b.material('mirror', [0.95, 0.95, 0.95], 1, 0.04), 'mirror'), translation: [-1.6, 0.6, 0.9] });
@@ -84,7 +84,7 @@ export const updates: Sample = {
     steps.push([{ op: 'replace', path: `/materials/${glow}/emissiveFactor`, value: [0.3, 0.6, 1] }]);
     steps.push([]);
     b.files.set('updates.mp4', file(track(entries.mett('model/gltf+json', 0), steps.map((s) => samples.json(s)), 1.6, () => false)));
-    const m = b.media({ name: 'updates', alternatives: [{ uri: 'updates.mp4', mimeType: 'application/mp4', tracks: [{ track: '#track_ID=1' }] }] });
+    const m = b.media({ name: 'updates', alternatives: [{ uri: 'updates.mp4', mimeType: 'application/mp4', tracks: [{ track: '#track_ID=1', codecs: 'mett' }] }] });
     b.sceneExtension('MPEG_scene_dynamic', { media: m });
     return b.finish();
   },

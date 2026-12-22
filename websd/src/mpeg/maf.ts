@@ -147,7 +147,8 @@ class MafPipeline implements Pipeline {
         const feeders: Feeder[] = [];
         for (const [k, id] of ids.entries()) {
           const own = infos.filter((i) => i.bufferId === id);
-          const listed = own[0]!.tracks;
+          // Some files number tracks that the alternative does not describe. Then the handler finds the right one in the file.
+          const listed = alternative.tracks.length ? own[0]!.tracks : undefined;
           const tracks = listed ? listed.map((t) => alternative.tracks[t]).filter((t) => t !== undefined) : alternative.tracks;
           if (listed && tracks.length !== listed.length) throw new Error(`buffer ${id} refers to a track that the alternative does not list`);
           feeders.push(await handler.open({ alternative, buffer: this.buffers[k]!, infos: own, tracks, fetcher: this.fetcher, fail: this.fail }));

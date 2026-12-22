@@ -2507,13 +2507,16 @@
        "mimeType": "application/mp4",
        "tracks": [
         {
-         "track": "#track_ID=1"
+         "track": "#track_ID=1",
+         "codecs": "mett"
         },
         {
-         "track": "#track_ID=2"
+         "track": "#track_ID=2",
+         "codecs": "vcor"
         },
         {
-         "track": "#track_ID=3"
+         "track": "#track_ID=3",
+         "codecs": "post"
         }
        ]
       }

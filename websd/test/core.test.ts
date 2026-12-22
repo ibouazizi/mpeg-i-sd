@@ -77,6 +77,9 @@ test('trigger expressions: precedence, NOT, grouping, empty string', () => {
   assert.equal(e(on(1, 2, 3, 4)), true);
   assert.equal(compileExpression('~(#0|#1)', [0, 1])(on()), true);
   assert.equal(compileExpression('', [5, 6])(on(6)), true);
+  assert.equal(compileExpression('#0', [7])(on(7)), true, 'numbers that are not in the list count within the behavior');
+  assert.equal(compileExpression('#0', [7])(on(0)), false);
+  assert.equal(compileExpression('#0', [7, 0])(on(7)), false, 'numbers in the list are indices of the scene');
   assert.throws(() => compileExpression('#1&', [1]), /invalid expression/);
 });
 

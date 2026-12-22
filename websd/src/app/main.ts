@@ -3,7 +3,7 @@ import { AudioEngine } from '../engine/audio.ts';
 import { Engine } from '../engine/engine.ts';
 import type { SceneRuntime, Source } from '../engine/runtime.ts';
 import { AVATAR_HELP, Controls, HELP } from './controls.ts';
-import { h, icon, text } from './dom.ts';
+import { h, icon, keep, kept, text } from './dom.ts';
 import { drawLabels, LabelRenderer, LABELS } from './labels.ts';
 import { Panel } from './panel.ts';
 import type { SceneInfo } from './panel.ts';
@@ -16,12 +16,14 @@ const help = h('div', { id: 'help' });
 const showHelp = (walk: boolean): void => help.replaceChildren(...(walk ? AVATAR_HELP : HELP).flatMap(([k, what]) => [h('b', {}, k), h('span', {}, what)]));
 showHelp(false);
 const notice = h('div', { id: 'notice', role: 'status', hidden: true });
-const stage = h('main', { id: 'stage' }, canvas, labels, help, notice);
+const hint = h('button', { id: 'sound-hint', type: 'button', hidden: true, title: 'Best with headphones', onclick: () => { if (soundOn) void engine.audio.unlock(); else void toggleSound(); } }, icon('mute'), 'Turn on the sound');
+const stage = h('main', { id: 'stage' }, canvas, labels, help, h('div', { id: 'top' }, hint, notice));
 document.body.append(stage);
 
 let engine: Engine;
 try {
   engine = new Engine(canvas, { mapping: (m) => m.register(LABELS, () => new LabelRenderer(engine, labels)) });
+  if (kept('listening') === 'loudspeakers') engine.audio.listening = 'loudspeakers';
 } catch (e) {
   notice.hidden = false;
   notice.className = 'error';
@@ -51,7 +53,7 @@ document.getElementById('bar')!.addEventListener('click', (e) => { if (e.detail 
 
 let entries: Entry[] = [];
 let current: { source: Source; info: SceneInfo } | null = null;
-let soundOn = false, audible = false;
+let soundOn = false, audible = false, declined = false;
 let timer = 0;
 
 const megabytes = (n: number): string => (n / 1e6).toFixed(n < 1e7 ? 1 : 0);
@@ -72,22 +74,26 @@ function say(m: string, error = false): void {
   if (m && !error) timer = window.setTimeout(() => { notice.hidden = true; }, 5000);
 }
 
+/** Shows the hint while the scene has sound that nobody can hear, unless the user has just switched it off. */
+function hintAtSound(): void { hint.hidden = !audible || declined || (soundOn && engine.audio.running); }
+
 /** Browsers keep a page silent until the user does something, so the sound starts with the first click or key, unless it was switched off. */
-const MUTED = 'websd.muted';
-const muted = (): boolean => { try { return localStorage.getItem(MUTED) === '1'; } catch { return false; } };
+const muted = (): boolean => kept('muted') === '1';
 function wake(e: Event): void {
-  if (soundOn || muted() || !audible || (e.target instanceof Node && sound.contains(e.target))) return;
+  if (soundOn || muted() || !audible || (e.target instanceof Node && (sound.contains(e.target) || hint.contains(e.target)))) return;
   void toggleSound();
 }
 for (const t of ['pointerup', 'keydown'] as const) window.addEventListener(t, wake, { capture: true });
 
 async function toggleSound(): Promise<void> {
   soundOn = !soundOn;
-  try { localStorage.setItem(MUTED, soundOn ? '0' : '1'); } catch { /* It is only forgotten. */ }
+  declined = !soundOn;
+  keep('muted', soundOn ? '0' : '1');
   if (soundOn) await engine.audio.unlock();
   engine.audio.setVolume(soundOn ? Number(volume.value) : 0);
   sound.setAttribute('aria-pressed', String(soundOn));
   sound.replaceChildren(icon(soundOn ? 'sound' : 'mute'), 'Sound');
+  hintAtSound();
 }
 
 /** Scenes can bring their own title and description in the extras of the scene. */
@@ -110,7 +116,8 @@ async function load(source: Source, own: SceneInfo, described = false): Promise<
     document.title = `${info.title} – websd`;
     panel.show(info);
     audible = AudioEngine.sources(rt.json, rt.graph.nodes, rt.scene).length > 0;
-    say([engine.walkable ? 'Click the ground to send the avatar there.' : '', audible && !soundOn ? (muted() ? 'This scene has sound. Turn it on below.' : 'The sound starts with your first click.') : ''].filter(Boolean).join(' '));
+    hintAtSound();
+    say(engine.walkable ? 'Click the ground to send the avatar there.' : '');
   } catch (e) { console.error(e); say(`The scene did not load: ${(e as Error).message}`, true); }
 }
 
@@ -151,6 +158,7 @@ engine.onframe = (dt) => controls.update(dt);
 engine.onrendered = drawLabels;
 setInterval(() => {
   panel.refresh();
+  hintAtSound();
   text(time, `${(engine.runtime?.clock.now ?? 0).toFixed(1)} s`);
   const mode = engine.view.kind === 'follow' ? 'Third person' : engine.view.kind === 'first' ? 'First person' : 'Follow the avatar';
   person.hidden = !engine.runtime?.avatars.walker;

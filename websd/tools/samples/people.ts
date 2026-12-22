@@ -114,7 +114,7 @@ export const people: Sample = {
       track(entries.vcor(2), frames.map(() => samples.vcor(faces, 2)), FPS),
       track(entries.post(bones, 0), frames.map(() => samples.post(rest, [])), FPS),
     ));
-    const m = b.media({ name: 'carp', alternatives: [{ uri: 'carp.mp4', mimeType: 'application/mp4', tracks: [1, 2, 3].map((t) => ({ track: `#track_ID=${t}` })) }] });
+    const m = b.media({ name: 'carp', alternatives: [{ uri: 'carp.mp4', mimeType: 'application/mp4', tracks: ['mett', 'vcor', 'post'].map((codecs, i) => ({ track: `#track_ID=${i + 1}`, codecs })) }] });
     const [pos, nrm] = b.timed(m, [{ type: 'VEC3', count }, { type: 'VEC3', count }], { tracks: [0] });
     const [corr] = b.timed(m, [{ type: 'SCALAR', componentType: 5123, count }], { tracks: [1] });
     const [pose] = b.timed(m, [{ type: 'MAT4', count: xs.length }], { tracks: [2] });

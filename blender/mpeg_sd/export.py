@@ -5,6 +5,7 @@ import json
 import math
 import mimetypes
 import os
+import re
 import shutil
 import struct
 import tempfile
@@ -149,7 +150,7 @@ class Document:
             f.write(isobmff.write(['isom', 'iso8', 'mp42'], tracks))
         alternative = {'uri': file, 'mimeType': 'application/mp4'}
         if len(tracks) > 1:
-            alternative['tracks'] = [{'track': f'#track_ID={k + 1}'} for k in range(len(tracks))]
+            alternative['tracks'] = [{'track': f'#track_ID={k + 1}', 'codecs': t.entry[4:8].decode()} for k, t in enumerate(tracks)]
         return self.add_media({'name': name, 'autoplay': True, 'loop': loop, 'alternatives': [alternative]})
 
     def image(self, image):
@@ -645,14 +646,14 @@ class Extensions:
                 groups.setdefault((d.track_start, d.track_end, d.track_step), []).append((o, light))
                 done.add(light)
             elif d.nature != 'VIRTUAL':
-                items.append({'light': light, 'nature': P.index(P.NATURES, d.nature)})
+                items.append({'light': light, 'nature': d.nature})
                 done.add(light)
         # Lights with the same range share a track.
         for k, ((_, _, step), lamps) in enumerate(groups.items()):
             rows = [[v for o, _ in lamps for c, i in [self.samplers[o.name][f]] for v in (c, [i])] for f in range(len(self.samplers[lamps[0][0].name]))]
             media = self.write_floats('lights' if not k else f'lights_{k}', rows, step)
             acc = self.doc.timed(media, [('VEC3', FLOAT, 1, False), ('SCALAR', FLOAT, 1, False)] * len(lamps))
-            items += [{'light': light, 'nature': P.index(P.NATURES, o.mpeg_sd.nature), 'color_accessor': acc[2 * i], 'intensity_accessor': acc[2 * i + 1]} for i, (o, light) in enumerate(lamps)]
+            items += [{'light': light, 'nature': o.mpeg_sd.nature, 'color_accessor': acc[2 * i], 'intensity_accessor': acc[2 * i + 1]} for i, (o, light) in enumerate(lamps)]
         if items:
             self.doc.extension('MPEG_lights_punctual')['lights'] = items
 
@@ -679,7 +680,7 @@ class Extensions:
             else:
                 attributes[A + 'SH_DEGREE_0_COEF_0'] = self.doc.accessor((s['color'] - 0.5) / 0.28209479177387814, 'VEC3')
                 first = self.doc.accessor(s['sh1'], 'SCALAR')
-                transport = {'shEncoding': {'layout': 'mpegProgressive', 'maxDegree': 1, 'dcFromColor0': False, 'mpegProgressive': {'first': first}, 'progressive': {'stages': [{'accessors': list(attributes.values())}, {'accessors': [first]}]}}}
+                transport = {'shEncoding': {'layout': 'mpegProgressive', 'maxDegree': 1, 'dcFromColor0': False, 'mpegProgressive': {'first': first}}, 'progressive': {'stages': [{'accessors': list(attributes.values())}, {'accessors': [first]}]}}
             if target is not None:
                 transport['stitching'] = self.stitch(d.stitch, target, s['position'])
                 i = self.doc.nodes[o.name]
@@ -754,7 +755,7 @@ class Extensions:
         media = self.write_floats('environment', rows, d.track_step if self.sky else max(1, round(self.fps)))
         sh, rotation, intensity = self.doc.timed(media, [('VEC3', FLOAT, 9, False), ('VEC4', FLOAT, 1, False), ('SCALAR', FLOAT, 1, False)])
         self.doc.extension('MPEG_lights_texture_based')['lights'] = [{
-            'name': world.name, 'nature': P.index(P.NATURES, d.nature), 'projection': 0, 'irradianceAccessor': sh, 'rotationAccessor': rotation, 'intensityAccessor': intensity, 'specularImages': [self.doc.texture(file)]}]
+            'name': world.name, 'nature': d.nature, 'projection': 'EQUIRECTANGULAR', 'irradianceAccessor': sh, 'rotationAccessor': rotation, 'intensityAccessor': intensity, 'specularImages': [self.doc.texture(file)]}]
         self.doc.extension('MPEG_lights_texture_based', self.doc.scene)['light'] = 0
 
     # ------------------------------------------------------------------ audio
@@ -779,6 +780,8 @@ class Extensions:
             d = o.mpeg_sd
             if d.sound:
                 m = self.find_media(d.sound, o.name)
+                if o.type == 'MESH' and any(min(c[i] for c in o.bound_box) - 0.5 > 0 or max(c[i] for c in o.bound_box) + 0.5 < 0 for i in range(3)):
+                    self.doc.warn(f'{o.name}: the sound comes from the origin of the object, which lies outside of its mesh. Move the origin, or give the sound to an empty')
                 s = m and source(m, 1)
                 if s:
                     s.update(type='Object', pregain=round(d.gain, 3), playbackSpeed=round(d.speed, 4), attenuation=d.attenuation, referenceDistance=round(d.distance_reference, 4))
@@ -842,12 +845,19 @@ class Extensions:
         behaviors = []
         for b in self.data.behaviors:
             what = f'Behavior "{b.name}"'
-            triggers = [i for i in (find(self.data.triggers, r.name, self.doc, what) for r in b.triggers) if i is not None and json_triggers[i]]
+            own = [i if i is not None and json_triggers[i] else None for i in (find(self.data.triggers, r.name, self.doc, what) for r in b.triggers)]
+            triggers = [i for i in own if i is not None]
             actions = [i for r in b.actions if find(self.data.actions, r.name, self.doc, what) is not None for i in places[r.name]]
             if not triggers or not actions:
                 self.doc.warn(f'{what} needs a trigger and an action. It was left out')
                 continue
-            item = {'name': b.name, 'triggers': triggers, 'actions': actions, 'triggersCombinationControl': b.combination.strip(), 'triggersActivationControl': P.index(P.ACTIVATIONS, b.activation), 'actionsControl': P.index(P.CONTROLS, b.order), 'priority': b.priority}
+            # The panel counts the triggers of this behavior, the file counts all triggers of the scene.
+            formula, used = b.combination.strip(), [int(n) for n in re.findall(r'#(\d+)', b.combination)]
+            if any(n >= len(own) or own[n] is None for n in used):
+                self.doc.warn(f'{what}: the condition "{formula}" uses a number without a trigger. Any trigger starts it now')
+                formula = ''
+            formula = re.sub(r'#(\d+)', lambda m: f'#{own[int(m[1])]}', formula).replace(' ', '') or '|'.join(f'#{i}' for i in triggers)
+            item = {'name': b.name, 'triggers': triggers, 'actions': actions, 'triggersCombinationControl': formula, 'triggersActivationControl': P.index(P.ACTIVATIONS, b.activation), 'actionsControl': P.index(P.CONTROLS, b.order), 'priority': b.priority}
             if b.interrupt and find(self.data.actions, b.interrupt, self.doc, what) is not None and places[b.interrupt]:
                 item['interruptAction'] = places[b.interrupt][0]
             behaviors.append(item)
@@ -855,6 +865,7 @@ class Extensions:
         kept = [i for i, t in enumerate(json_triggers) if t]
         for b in behaviors:
             b['triggers'] = [kept.index(i) for i in b['triggers']]
+            b['triggersCombinationControl'] = re.sub(r'#(\d+)', lambda m: f'#{kept.index(int(m[1]))}', b['triggersCombinationControl'])
         self.places = places
         bodies = [o for o in self.objects if o.mpeg_sd.collider]
         if behaviors or places or bodies:

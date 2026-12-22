@@ -16,6 +16,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
 /** Changes the text only when needed, so that selections and screen readers are left alone. */
 export function text(e: Element, s: string): void { if (e.textContent !== s) e.textContent = s; }
 
+/** Choices of the user that outlive the page. Browsers can refuse to keep them. */
+export const kept = (key: string): string | null => { try { return localStorage.getItem(`websd.${key}`); } catch { return null; } };
+export function keep(key: string, value: string): void { try { localStorage.setItem(`websd.${key}`, value); } catch { /* It is only forgotten. */ } }
+
 const ICONS: Record<string, string> = {
   play: 'M7 4.5v15l12-7.5z', pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', restart: 'M12 5a7 7 0 1 1-6.7 5h2.2A5 5 0 1 0 12 7v3L7 6l5-4z',
   sound: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12', mute: 'M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5',

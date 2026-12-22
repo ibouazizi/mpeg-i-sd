@@ -20,3 +20,6 @@ __pycache__/
 /scenes/japanese_garden/build.blend
 /scenes/japanese_garden/unwrapped.blend
 /scenes/japanese_garden/lit.blend
+
+# What the add-on saves next to the scene. The published copy is websd/public/samples/garden/garden.mp4
+/scenes/japanese_garden/japanese_garden.mp4

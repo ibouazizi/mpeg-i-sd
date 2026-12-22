@@ -2,6 +2,7 @@
 import type { DebugLayers } from '../engine/debug.ts';
 import type { Engine, ViewMode } from '../engine/engine.ts';
 import { AudioEngine } from '../engine/audio.ts';
+import type { Listening } from '../engine/audio.ts';
 import { SimulatedRuntime, TRACKABLE_NAMES } from '../engine/anchors.ts';
 import type { SceneRuntime } from '../engine/runtime.ts';
 import { recommendedViewports } from '../engine/viewport.ts';
@@ -9,7 +10,7 @@ import { supportOf } from '../gltf/support.ts';
 import { m4 } from '../math/math.ts';
 import type { Vec3 } from '../math/math.ts';
 import type { StereoMode } from '../render/renderer.ts';
-import { h, text } from './dom.ts';
+import { h, keep, text } from './dom.ts';
 import type { Child } from './dom.ts';
 
 export interface SceneInfo { title: string; text: string }
@@ -101,6 +102,7 @@ export class Panel {
     const select = h('select', { onchange: () => { const v = views[select.selectedIndex]![1]; if (v.kind === 'free') engine.takeOver(); else engine.setView(v); } }, views.map(([n]) => h('option', {}, n)));
     refresh.push(() => { const i = Math.max(0, key(engine.view)); if (select.selectedIndex !== i && document.activeElement !== select) select.selectedIndex = i; });
     const stereo = h('select', { onchange: () => { s.stereo = stereo.value as StereoMode; } }, ([['mono', 'Off'], ['side-by-side', 'Side by side'], ['anaglyph', 'Red and cyan glasses']] as const).map(([v, n]) => h('option', { value: v, selected: v === s.stereo }, n)));
+    const listening = h('select', { onchange: () => { engine.audio.listening = listening.value as Listening; keep('listening', listening.value); } }, ([['headphones', 'Headphones'], ['loudspeakers', 'Loudspeakers']] as const).map(([v, n]) => h('option', { value: v, selected: v === engine.audio.listening }, n)));
     const variants = (rt.json.extensions?.KHR_materials_variants as { variants?: { name: string }[] } | undefined)?.variants ?? [];
     const variant = h('select', { onchange: () => { s.variant = variant.selectedIndex ? variant.selectedIndex - 1 : null; } }, h('option', {}, 'Default'), variants.map((v, i) => h('option', { selected: s.variant === i }, v.name)));
     const layers: [keyof DebugLayers, string][] = [['triggers', 'Trigger areas'], ['colliders', 'Colliders'], ['anchors', 'Trackables'], ['lights', 'Lights'], ['audio', 'Audio sources']];
@@ -110,6 +112,7 @@ export class Panel {
       section('Camera', row('View', select)),
       ...(variants.length ? [section('Material variant', row('Variant', variant))] : []),
       section('Stereo', row('Mode', stereo), slider('Eye distance (m)', 0, 0.15, 0.001, s.eyeDistance, (v) => { s.eyeDistance = v; }), slider('Zero parallax (m)', 0.3, 12, 0.1, s.convergence, (v) => { s.convergence = v; })),
+      ...(AudioEngine.sources(rt.json, rt.graph.nodes, rt.scene).length ? [section('Sound', row('I listen with', listening))] : []),
       section('Picture', slider('Exposure', 0.1, 4, 0.05, s.exposure, (v) => { s.exposure = v; }), slider('Glow', 0, 1.5, 0.05, s.bloom, (v) => { s.bloom = v; }), check('Show the sky', s.showSky, (v) => { s.showSky = v; }), check('Shadows', s.shadows, (v) => { s.shadows = v; }), check('Reflections in water', s.reflections, (v) => { s.reflections = v; })),
       ...(rt.avatars.canWalk ? [section('Avatar', check('Walk where I click', s.clickToWalk, (v) => { s.clickToWalk = v; }))] : []),
       section('Show in the scene', ...layers.map(([k, n]) => check(n, s.debug[k], (v) => { s.debug[k] = v; }))),

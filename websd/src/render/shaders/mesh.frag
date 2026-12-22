@@ -1,7 +1,6 @@
 // Metallic-roughness material of glTF 2.0 (ISO/IEC 12113, Appendix B) with the Khronos material extensions,
 // lit by punctual lights and by an image-based light.
 #include common
-#include tone
 
 in vec3 vWorld;
 in vec3 vNormal;
@@ -269,12 +268,12 @@ void main() {
   // Points and lines without normals: base colour plus emission (glTF 2.0, 3.7.2.1).
   outColor = vec4((base.rgb + emissive) * base.a, base.a);
 #else
-  // KHR_materials_unlit: tone mapping must not change the colour, so it is undone in advance.
-  // Opaque pixels are marked with an alpha of 0, which keeps them out of the bloom.
+  // KHR_materials_unlit: exposure and tone mapping must not change the colour. Exposure is undone here.
+  // Opaque pixels are marked with an alpha of 0, which keeps them out of the bloom and the tone mapping.
 #ifdef ALPHA_BLEND
-  outColor = vec4(toneNeutralInverse(base.rgb) / uExposure * base.a, base.a);
+  outColor = vec4(base.rgb / uExposure * base.a, base.a);
 #else
-  outColor = vec4(toneNeutralInverse(base.rgb) / uExposure, 0.0);
+  outColor = vec4(base.rgb / uExposure, 0.0);
 #endif
 #endif
 #else

@@ -1,0 +1,10 @@
+{
+  "name": "mpeg-sd-site",
+  "private": true,
+  "description": "The website https://mpeg-sd.org",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs"
+  }
+}

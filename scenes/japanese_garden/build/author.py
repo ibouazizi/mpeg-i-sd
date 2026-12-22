@@ -53,7 +53,7 @@ def empty(name, at, size=0.2, kind='PLAIN_AXES'):
 def basics():
     d.title = 'Sakura garden'
     d.text = ('A Japanese garden at dusk, made in Blender. Click the ground to send the visitor there, and click the visitor for a greeting. '
-              'Drag the balls and throw them at the dolls. Click the bell, the drum or the bonsai. The space bar tidies up.')
+              'Drag the balls and throw them at the dolls. Click the bell or the drum. The space bar tidies up.')
     w = scene.world.mpeg_sd
     w.enabled, w.intensity = True, light.SKY
     c = stage.look('Camera', (1.5, -21, 5.0), (-0.6, 0, 3.1), 34)
@@ -146,25 +146,25 @@ def media():
     files += [('sounds', n + '.wav', dict(autoplay=False, loop=False)) for n in ('temple_bell', 'taiko', 'knock')]
     for folder, name, k in files:
         add(d.media, 'falling water' if name == 'waterfall.mp4' else os.path.splitext(name)[0].replace('_', ' '), filepath=os.path.join(HERE, '..', folder, name), **k)
-    d.ambient, d.ambient_gain = 'evening', -7
+    d.ambient, d.ambient_gain = 'evening', -13
     add(d.reverbs, 'valley', predelay=0.05, rt60=(4.2, 3.0, 1.3), dsr=(-8, -10, -14))
     tree = land.CHERRIES[0]
     spots = (
         # music
-        (empty('Koto player', (5.7, 2.6, 1.1)), 'koto', dict(gain=1, distance_reference=4, distance_max=60, rolloff=1.0)),
-        (empty('Flute player', (-8.3, 5.2, 3.6)), 'pagoda flute', dict(gain=-7, distance_reference=4, distance_max=60, rolloff=1.0, reverb='valley', reverb_gain=-16)),
-        ('Boat', 'boat strings', dict(gain=-1, distance_reference=3.5, distance_max=50, rolloff=1.2)),
-        (empty('Singing bowls', (-6.6, -6.0, 1.2)), 'bowls', dict(gain=-4, distance_reference=3.5, distance_max=50, rolloff=1.2, reverb='valley', reverb_gain=-18)),
-        # water, wind and animals
-        ('Waterfall', 'waterfall', dict(gain=3, distance_reference=2, distance_max=40, rolloff=1.5)),
-        (empty('Stream below the bridge', (-1.8, 0.0, -0.2)), 'brook', dict(gain=-3, distance_reference=1.5, distance_max=30, rolloff=1.4)),
-        ('Water wheel', 'water wheel', dict(gain=-2, distance_reference=2, distance_max=30, rolloff=1.4)),
+        (empty('Koto player', (5.7, 2.6, 1.1)), 'koto', dict(gain=3, distance_reference=3, distance_max=60, rolloff=1.6)),
+        (empty('Flute player', (-8.3, 5.2, 3.6)), 'pagoda flute', dict(gain=-4, distance_reference=3.5, distance_max=60, rolloff=1.5, reverb='valley', reverb_gain=-19)),
+        ('Boat', 'boat strings', dict(gain=1, distance_reference=3, distance_max=50, rolloff=1.6)),
+        (empty('Singing bowls', (-6.6, -6.0, 1.2)), 'bowls', dict(gain=-2, distance_reference=3, distance_max=50, rolloff=1.6, reverb='valley', reverb_gain=-20)),
+        # water, wind and animals. Sound comes from the origin of an object, and the waterfall and the bells have theirs in the middle of the garden.
+        (empty('Sound of the waterfall', (-2.4, 6.8, 0.6)), 'waterfall', dict(gain=8, distance_reference=2, distance_max=40, rolloff=1.5)),
+        (empty('Stream below the bridge', (-1.8, 0.0, -0.2)), 'brook', dict(gain=4, distance_reference=1.5, distance_max=30, rolloff=1.4)),
+        ('Water wheel', 'water wheel', dict(gain=4, distance_reference=2, distance_max=30, rolloff=1.4)),
         ('Shishi-odoshi', 'deer scarer', dict(gain=3, distance_reference=2.5, distance_max=40)),
-        ('Wind bells', 'wind bells', dict(gain=-6, distance_reference=2.5, distance_max=40)),
-        (empty('Bamboo grove', (11.4, 6.6, 2.2)), 'bamboo grove', dict(gain=3, distance_reference=2.5, distance_max=40, rolloff=1.3)),
-        (empty('Crickets in the irises', (-9.4, -2.4, 0.2)), 'bell crickets', dict(gain=-13, distance_reference=2, distance_max=30, rolloff=1.4)),
-        (empty('Warbler', (tree[0], tree[1], 4.2)), 'warbler', dict(gain=-9, distance_reference=3, distance_max=50, rolloff=1.1, reverb='valley', reverb_gain=-18)),
-        (empty('Carp streamers in the wind', (12.1, -3.6, 6.2)), 'streamers', dict(gain=2, distance_reference=2.5, distance_max=40, rolloff=1.3)),
+        (empty('Sound of the wind bells', (-8.3, 7.0, 6.5)), 'wind bells', dict(gain=1, distance_reference=2.5, distance_max=40)),
+        (empty('Bamboo grove', (11.4, 6.6, 2.2)), 'bamboo grove', dict(gain=8, distance_reference=2.5, distance_max=40, rolloff=1.3)),
+        (empty('Crickets in the irises', (-9.4, -2.4, 0.2)), 'bell crickets', dict(gain=-5, distance_reference=2, distance_max=30, rolloff=1.4)),
+        (empty('Warbler', (tree[0], tree[1], 4.2)), 'warbler', dict(gain=-3, distance_reference=3, distance_max=50, rolloff=1.1, reverb='valley', reverb_gain=-24)),
+        (empty('Carp streamers in the wind', (12.1, -3.6, 6.2)), 'streamers', dict(gain=7, distance_reference=2.5, distance_max=40, rolloff=1.3)),
         # what the visitor strikes
         ('Temple bell', 'temple bell', dict(gain=0, distance_reference=5, distance_max=90, rolloff=0.6, reverb='valley', reverb_gain=-4)),
         ('Drum', 'taiko', dict(gain=0, distance_reference=4, distance_max=60, rolloff=0.7, reverb='valley', reverb_gain=-9)),

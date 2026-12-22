@@ -59,7 +59,8 @@ static colliders, climbs steps up to 25 cm, pushes movable objects, and after 15
   right mouse button leaves this view.
 - Each foot stands on the ground below it, for avatars that map their legs down to `foot_left` and `foot_right`.
 - `ACTION_SET_AVATAR` with `urn:websd:avatar:<name>` plays the animation of that name once. Without one, `wave` and `bow` are made up.
-- Sound starts with the first click or key, because browsers do not allow it earlier. The choice to mute it is remembered.
+- Sound starts with the first click or key, because browsers do not allow it earlier. Until then, a button at the top offers to turn it on. The choice to mute it is remembered.
+- The View tab asks whether you listen with headphones or loudspeakers. For headphones, the direction of sounds is calculated with head-related filters.
 - `extras.title` and `extras.description` of the scene appear in the Scene tab.
 
 ## Structure

@@ -102,7 +102,7 @@ export const splats: Sample = {
     base['KHR_gaussian_splatting:SH_DEGREE_0_COEF_0'] = b.accessor(order.flatMap((s) => s.c.map((c) => (c - 0.5) / C0)), 'VEC3');
     const sh1 = b.accessor(first, 'SCALAR');
     const splat = (attributes: Record<string, number>, transport: object): number => (b.json.meshes ??= []).push({ primitives: [{ mode: 0, attributes, extensions: { KHR_gaussian_splatting: { kernel: 'ellipse', colorSpace: 'srgb_rec709_display', sortingMethod: 'cameraDistance', projection: 'perspective', extensions: { MPEG_gaussian_splatting_transport: transport } } } }] }) - 1;
-    const tree = b.node({ name: 'tree', mesh: splat(base, { shEncoding: { layout: 'mpegProgressive', maxDegree: 1, dcFromColor0: false, mpegProgressive: { first: sh1 }, progressive: { stages: [{ accessors: Object.values(base) }, { accessors: [sh1] }] } } }) });
+    const tree = b.node({ name: 'tree', mesh: splat(base, { shEncoding: { layout: 'mpegProgressive', maxDegree: 1, dcFromColor0: false, mpegProgressive: { first: sh1 } }, progressive: { stages: [{ accessors: Object.values(base) }, { accessors: [sh1] }] } }) });
 
     // Water: a timed mesh, and petals stitched to its faces.
     const N = 24, F = 40, SIZE = 3.4;

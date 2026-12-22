@@ -119,6 +119,8 @@ export interface MpegAudioSpatial { sources?: MpegAudioSource[]; listener?: { id
 // ---------------------------------------------------------------- clause 8.1
 export interface MpegTrackable {
   type: number; path?: string; geometricConstraint?: number; markerNode?: number; coordinates?: number[]; trackableId?: string;
+  /** Other names of `coordinates` in the published schema. */
+  coordinate?: number[]; geoCoordinate?: number[];
 }
 export interface SpatialComputingConfig {
   scanOptions?: number[]; scanDetails?: { primitivesNumber?: number; textureOption?: number };
